@@ -24,7 +24,11 @@ URL = "https://store.steampowered.com/api/appdetails"
 def load_appdetails(path: Path) -> dict[int, dict]:
     out: dict[int, dict] = {}
     if path.exists():
-        for line in path.read_text(encoding="utf-8").splitlines():
+        # iterate the file (splits on "\n" only); str.splitlines() would also split on
+        # U+2028 / U+2029, which appear inside some store descriptions
+        with path.open(encoding="utf-8") as f:
+            lines = list(f)
+        for line in lines:
             if line.strip():
                 row = json.loads(line)
                 out[int(row["appid"])] = row

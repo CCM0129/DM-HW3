@@ -1,0 +1,37 @@
+# ===== Stage 1: data collection config =====
+# All timestamps are UTC. End dates are exclusive.
+
+time:
+  start: "2023-01-01"
+  end: "2026-07-01"          # covers through 2026-06-30
+  window: quarter            # reviews are capped per quarter so every period gets data
+
+# Planned split (used here only for pilot stats; finalized in Stage 3)
+split:
+  history_end: "2025-07-01"  # history: [start, 2025-07-01)
+  valid_end: "2026-01-01"    # valid:   [2025-07-01, 2026-01-01)
+                             # test:    [2026-01-01, end)
+
+reviews:
+  backend: auto              # auto | new | old  (new = IUserReviewsService, old = /appreviews)
+  per_window_cap: 215        # 14 quarters x 215 ~= 3,000 reviews per game max
+  num_per_page: 100
+  languages: all
+  purchase_type: all         # filter received_for_free / refunded later, in cleaning
+  old_backend_max_pages: 300 # safety cap for the old endpoint (no server-side date filter)
+
+pool:
+  steamspy_pages: 3          # SteamSpy `all` pages (1,000 apps each, sorted by owners)
+  main_pool_size: 2000       # (A) top-N established games
+  new_release_min_reviews: 200   # (B) games released 2025-07..2026-06 need >= this many reviews
+
+rate_limit:
+  steam_min_interval: 1.0    # seconds between Steam review requests (tune after pilot)
+  steamspy_min_interval: 1.0 # SteamSpy: 1 req/s
+  steamspy_all_interval: 61  # SteamSpy `all`: 1 req / 60 s
+  max_retries: 8
+
+pilot:
+  n_games: 100
+  seed: 42
+  thresholds: [3, 5]         # report user counts for both thresholds

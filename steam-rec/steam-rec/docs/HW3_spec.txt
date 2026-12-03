@@ -1,0 +1,728 @@
+DATA MINING
+                                                                        Catan
+
+
+
+
+HW 3
+                                                User
+
+                                                                                                Trading
+
+
+
+
+Recommender Systems
+                                                               Carcassonne
+Data Processing × Recommendation
+Assignment Specification & Grading                                                       Tile placement
+
+
+
+
+TA: 郭莛弦                                    # Catan
+chad910713.cs14@nycu.edu.tw                Type: Strategy · Trading · Dice
+                                           Fits: 3–4 players, beginner-friendly, ~60 min
+                                           Related: [[Carcassonne]] [[Ticket to Ride]]
+Submission Deadline Mon 2026-12-14 23:59
+Presentation Tue 2026-12-15, in class
+OVERVIEW
+
+
+
+Assignment Overview
+Each team comes up with its own recommender application, starting from a real need, and designs a recommendation task that can be
+evaluated.
+
+Recommend items (not only products) from a user's history or
+request: process the data with any method (e.g.,                               What we grade
+preprocessing, feature engineering, KG, LLM Wiki), recommend
+with any model, and compare with baselines of your choice.               Model complexity is not what we grade. We grade:
+Any application domain, e.g.:
+                                                                         • Clear task definition: what to recommend, to whom, and
+                                                                           what a good recommendation is
+                                                                         • Justified method: rationale and details of the data processing
+                                                                           and the model
+     Movies          Music           Books          Courses
+                                                                         • Fair comparison: compared with baselines under the same
+                                                                           setting
+                                                                         • Verifiable conclusions: claims backed by data and cases
+     Papers       Restaurants      Attractions    Board games            Creative, distinctive topics score higher.
+
+
+
+
+ 2
+OVERVIEW
+
+
+
+Scope
+Each team defines its own recommendation task; the data, data processing, model, and evaluation setup must all be fully described in the
+report.
+
+
+           Your team decides                                                    Fixed for all teams
+
+     • Application scenario and data source (not limited to product       • At least two baselines: your choice of type, with reasons;
+       recommendation)                                                      compared with your main method under controlled variables
+     • Definition of users, items, and interactions (positives)           • All methods use the same data split, candidate set, and
+     • Data processing: any method, e.g., preprocessing, feature            evaluation metrics
+       engineering, or structuring into a KG, LLM Wiki, or other          • Use real data and cite its source (public or self-collected)
+       structured information                                             • Present results as a short ACL-style paper
+     • Recommender model: any model (CF, GNN, LLM, or hybrid);
+       an LLM is not required
+     • Form: recommend from user history, or conversational
+       recommendation (the user states a request)
+
+
+
+
+ 3
+OVERVIEW · REFERENCE METHODS
+
+
+
+Reference Methods: KG and LLM Wiki
+The two methods below, which turn data into structured knowledge, are for reference only; plain preprocessing, feature engineering, or any
+other method is fine.
+
+
+           Knowledge Graph                                                           LLM Wiki (LLM-maintained knowledge pages)
+
+                                       Trading                                   # Catan
+             Catan
+                                                                                 Type: Strategy · Trading · Dice
+                                                           K. Teuber             Fits: 3–4 players, beginner-friendly, ~60 min
+                                                                                 Reviews: highly interactive, luck-heavy
+                                                                                 Related: [[Carcassonne]] [[Ticket to Ride]]
+                        Carcassonne
+                                                   Tile placement
+
+
+     (Catan, designed_by, K. Teuber)                                          • Form: interlinked Markdown pages that an LLM compiles from
+                                                                                descriptions, reviews, and other raw data
+     • Form: structured triples (head, relation, tail)
+                                                                              • Pros: keeps natural-language meaning; usable as LLM context or
+     • Pros: explainable paths; works with GNNs (e.g., KGAT) or LLMs
+                                                                                converted into embeddings
+     • Cons: the schema must be designed upfront; vague notions such as
+                                                                              • Cons: costly to generate; may hallucinate; consistency is hard to
+       "beginner-friendly" are hard to express
+                                                                                control
+
+
+
+Core question For your recommendation task, does your data processing make recommendations better? In which situations? At what cost?
+
+ 4
+PAPER REPORT
+
+
+
+Paper Report: Write a Short ACL-Format Paper
+Present your work as a research paper, not as answers to questions one by one. The following slides give the key points for each section.
+           EXAMPLE
+                                                                      Template
+                                                                      Official ACL LaTeX template on Overleaf: open template
+                                                                      Use \usepackage[preprint]{acl} (shows names and page numbers).
+
+                                                                      Length
+                                                                      Max 6 pages, excluding references. Content beyond page 6 will not be read; do
+                                                                      not change the template's margins or font size.
+
+                                                                      Front matter
+                                                                      Title, team ID, all members' names and student IDs, and the URL of the GitHub
+                                                                      repository.
+
+                                                                      Figures & tables
+                                                                      Numbered, captioned, and referenced in the text; axes labeled with units.
+
+     ACL template paper example (HW1).
+
+
+
+
+ 5
+PAPER REPORT
+
+
+
+Paper Structure & Points
+Paper sections and points. The paper report is scored out of 100 and counts for 70% of the HW3 grade.
+
+ Section                                           Summary of content                                                                                               Points
+ Abstract & 1 Introduction                         Application and its importance, target users, research question, 2–3 contributions                                  7
+ 2 Related Work                                    At least 3 related works, and how your work differs from them                                                       6
+ 3 Task Definition & Data                          Task definition (users, items, I/O); data source, cleaning, characteristics, test questions                        12
+ 4 Data Processing                                 Data processing of the main method (and baselines): steps, reasons, processed example                              12
+ 5 Method                                          Pipeline diagram, how processed data is used, and the model input                                                  13
+ 6 Experimental Setup                              Data split, validation set, leakage prevention, metrics, and why each baseline fits                                10
+ 7 Results                                         Main results table; whether you beat the baselines, where you win or lose, and why                                 18
+ 8 Analysis                                        Comparison of cost and interpretability; at least 3 cases and error analysis                                       14
+ 9 Conclusion & Limitations                        Answer the research question with key numbers; advice for users; limitations                                        5
+ Contributions of Each Member                      Each member's concrete contributions, and how AI tools were used                                                    3
+ References                                        Real, verifiable references in ACL citation style (not counted in the 6 pages)                                     —
+ Paper Report Total                                                                                                                                                   100
+
+Grading Write each section following the guidance on the following slides. Beyond that, meaningful additions may earn higher scores, and what to add is up to you. Section names
+may be adapted to your topic.
+
+ 6
+PAPER REPORT · ABSTRACT & §1 INTRODUCTION
+                                                                                                                                                                 7 pts
+Abstract & Introduction                                                                                                                                          out of 100
+
+
+
+Motivate the recommendation problem and state the paper's contributions clearly.
+
+                                                                                        EXAMPLE
+Key points
+                                                                                  Running example: board game recommendation
+• The application scenario, and why this recommendation problem
+  matters
+                                                                                        Input                  Model                                       User decision
+• Target users, and the decision the recommendations support                         Ratings + game   › e.g., LLM ranks after ›
+                                                                                                                                       Output           › Which game to rent
+                                                                                                                                  Top-10 with reasons
+                                                                                       knowledge           reading the KG                                     or buy next
+• What a "good recommendation" means in this application: accurate,
+  novel, explainable…
+                                                                                  Weak motivation: "We recommend board games."
+• One clear research question, e.g., can our data processing improve
+  recommendations?                                                                Strong motivation: "Board games are expensive and need several players, and
+                                                                                  players often have limited time at a game café to decide which one to rent; our
+• 2–3 contributions, each verified in §7–§8                                       list and reasons support that decision."
+• Abstract (≤ 150 words): task, method, and main quantitative results             Research question: "With the same candidates and the same LLM, does
+                                                                                  providing game knowledge as a KG improve recommendation quality more than
+                                                                                  an LLM Wiki or no knowledge?"
+                                                                                  Contributions: (1) A KG of 8.1k board games as the main method; (2) a
+                                                                                  comparison with an LLM Wiki and no knowledge under controlled variables; (3)
+                                                                                  an analysis of each one's effect and cost on long-tail items.
+
+
+     Common deductions Vague motivation with no user or decision; contributions not supported by later results.
+
+ 7
+PAPER REPORT · §2 RELATED WORK
+                                                                                                                                                           6 pts
+Related Work                                                                                                                                               out of 100
+
+
+
+Compare your work with prior research, datasets, and deployed systems.
+
+                                                                                   EXAMPLE
+Key points
+                                                                           A compact comparison table
+• Cite at least 3 related works: papers, technical reports,
+  benchmark datasets, or deployed systems                                   Work                          Data used           Model              Relation to this work
+• Suggested coverage: collaborative filtering / graph models,
+                                                                                                          Interaction
+  KG-based recommendation, LLM-based recommendation                         LightGCN (He et al., 2020)
+                                                                                                          graph only
+                                                                                                                              Simplified GCN     Used as a baseline
+
+• For each, summarize its task, data, data processing, model, and                                                             Graph attention
+                                                                            KGAT (Wang et al., 2019)      Item KG                                How to inject a KG
+  metrics                                                                                                                     network
+• State clearly what is different: a new application, data,                 TALLRec (Bao et al., 2023)    Text descriptions   Fine-tuned LLM
+                                                                                                                                                 LLM
+  processing method, or comparison                                                                                                               recommendation
+                                                                                                          KG (Wiki as                            vs. Wiki and no
+• Use BibTeX with \citet{} / \citep{}                                       Ours
+                                                                                                          baseline)
+                                                                                                                              LLM reads the KG
+                                                                                                                                                 knowledge
+
+
+
+
+                                                                                   Every citation must be real and verifiable; check the proceedings or the
+                                                                                   publisher's page. Fabricated references will be penalized.
+
+
+     Common deductions Listing works without comparing them; unverifiable or fabricated references.
+
+ 8
+PAPER REPORT · §3 TASK DEFINITION & DATA
+                                                                                                                                                                     12 pts
+Task Definition & Data                                                                                                                                                 out of 100
+
+
+
+Define the recommendation task precisely, and describe how the data was obtained and processed.
+                                                                                                  EXAMPLE
+3.1 Task definition
+                                                                                          Running example: task card & data
+• Users and items: what each represents, and how many
+• Positives: which interactions count as "liked" (e.g., rating ≥ 8, click, purchase)      Field             Definition
+• Input and output: what the recommender takes in and returns (e.g., user
+  history or a request in, a Top-K list out)                                              User              Players who rated ≥ 20 games; 12.4k
+• Time of recommendation*: use only information known at the time of
+                                                                                          Item              Games published 2000–2023; 8.1k
+  recommendation
+                                                                                          Positive          Rating ≥ 8 counts as liked
+  *Rule: test-period interactions must not appear in the training data or the
+  processed data (e.g., features, KG).                                                    Input → output    Ratings + game knowledge → Top-10 with reasons
+
+                                                                                          Test question     Rank a Top-10 from 100 candidates (1 answer + 99 unseen)
+3.2 Data
+• Source, collection method, period, and size, with a statistics table (users, items,     Source & size     Public ratings, 2019–2023; 1.02M ratings, 99.0% sparse
+  interactions, sparsity)
+                                                                                                            Deduplicate; drop players with < 20 ratings (too little preference
+• Basic cleaning and why: filter inactive users, deduplicate, positive threshold          Cleaning
+                                                                                                            signal)
+• Data characteristics: interaction distribution (long tail?), share of long-tail items
+                                                                                                            Long tail: top 5% of games get 48% of ratings; 61% of games have <
+• What validation / test questions look like: what the model gets for each                Characteristics
+                                                                                                            50
+  question, what the answer is, which candidates to search; the same set for all
+  methods
+
+     Common deductions Positives or input/output undefined; test-period information leaking into training or processed data; cleaning steps without reasons.
+
+ 9
+PAPER REPORT · §4 DATA PROCESSING
+                                                                                                                                           12 pts
+Data Processing                                                                                                                                out of 100
+
+
+Describe how you process the data into a form the model can use (preprocessing, features, structured knowledge…), and why you process it
+this way.
+                                                                                        EXAMPLE
+      4.1 Data processing of the main method
+                                                                                   Example for 4.1: Catan after processing
+      • Any method (preprocessing, features, KG, Wiki…), with reasons
+      • Concrete steps, format, and tools; show an actual example of one item         Main method: KG
+        after processing
+                                                                                    (Catan, designed_by, Klaus Teuber)
+                                                                                    (Catan, mechanic, Trading)
+      4.2 Data processing of the baselines                                          (Catan, mechanic, Dice)
+                                                                                    (Catan, player_count, 3–4)
+      • If a baseline also has its own data processing, describe it the same way
+      • May be shorter, but must be reasonable and not deliberately
+        weakened
+                                                                                       Baseline: Wiki
+
+                                                                                    # Catan
+ Fairness: all methods should come from the same raw data; if one uses extra        Type: Strategy · Trading · Dice
+                                                                                    Fits: 3–4 players, beginner-friendly, ~60 min
+ data, explain it and analyze its effect.
+                                                                                    Related: [[Carcassonne]] [[Ticket to Ride]]
+
+
+
+
+  Common deductions Processing steps or format not described concretely; no actual processed example; methods use different raw data without
+  explanation.
+ 10
+PAPER REPORT · §5 METHOD
+                                                                                                                                                                    13 pts
+Pipeline & Model Input                                                                                                                                                out of 100
+
+
+
+A pipeline diagram is required; explain how the processed data is used and what the model input looks like.
+      EXAMPLE
+
+                              Raw data                         Process data
+Built in advance       Item descriptions, reviews,
+                                ratings
+                                                     ›          e.g., build a KG
+
+
+
+
+At each                      User input                                                         Build input
+recommendation            History, or a request      › e.g.,Retrieve  knowledge
+                                                              KG neighbors / Wiki pages ›
+                                                                                             History + candidates +
+                                                                                                  knowledge
+                                                                                                                      ›           Model
+                                                                                                                          e.g., LLM (no fine-tuning)   ›   Recommendations
+                                                                                                                                                             Top-10 + reasons
+
+
+                                                                                                   EXAMPLE
+• Pipeline diagram: split into "built in advance" and "at each
+  recommendation"; show each step's input and output                                        Example team's LLM input (KG)
+
+• How processed data is used: e.g., what serves as the query, what is
+  retrieved, and how much                                                                     [User history] Liked: Catan, Carcassonne
+                                                                                              [Candidates with knowledge]
+• Model input: how processed data becomes the model's input (e.g., with                         #1 Azul (Azul)-mechanic->(Tile placement)<-(Carcassonne)
+  an LLM, show a prompt example and explain how outputs map back to                             #2 Pandemic (Pandemic)-category->(Cooperative)
+                                                                                              [Task] Pick 10 from the candidates and rank them, one reason each
+  items; with GNN or CF, explain how data becomes a graph or features)                        [Format] [{"id": 1, "reason": "..."}, ...]
+
+
+
+
+  Common deductions No pipeline diagram; no explanation of how processed data enters the model; model outputs cannot be mapped to catalog items.
+
+ 11
+PAPER REPORT · §6 EXPERIMENTAL SETUP (1/2)
+                                                                                                                                                        5 pts
+Validation Protocol                                                                                                                                      out of 100
+
+
+
+Evaluate recommendations on interactions not seen before. Split this way even if you train no model.
+
+
+
+                                   History 2019–2022                                              Validation 2023 H1                       Test 2023 H2
+
+▲ User history, data processing (and model training) use only this period
+                                                                                                            ▲ Evaluate on the test set once, after all design decisions
+
+• Split: by time (recommended), or hold out each user's last interaction for         • No leakage: do not put test-period popularity or reviews into the processed
+  testing; explain why                                                                 data
+• Validation set: for tuning design choices such as data processing and              • LLM memorization: if you use an LLM, it may have seen popular items in
+  prompts, and hyperparameters; needed even without training, or you are               pretraining; discuss the impact
+  choosing settings on the test set                                                  • Randomness: fix seeds, or report mean ± std over several runs (LLMs can
+                                                                                       use temperature 0)
+
+
+  Workflow Hold out the test set → process data and build user histories from the history period → tune prompts and settings on the validation set → evaluate on
+  the test set once
+
+
+
+
+  Common deductions Random split of time-ordered data; prompts or settings chosen on the test set; processed data contains test-period information.
+
+ 12
+PAPER REPORT · §6 EXPERIMENTAL SETUP (2/2)
+                                                                                                                                                                 5 pts
+Metrics & Baselines                                                                                                                                              out of 100
+
+
+
+Choose metrics that reflect user needs, and explain why each baseline is a fitting comparison.
+
+Metrics (examples)                                                                           Baselines (examples)
+                                                                                             At least two, of your choice, e.g.:
+ Metric                  Measures                            Note
+
+                                                                                                MostPop
+ Recall@K                Share of liked items retrieved      Ignores rank position
+                                                                                                Always recommends the most popular items, ignoring personal preference
+                         Ranking quality; top ranks matter
+ NDCG@K                                                      Define relevance
+                         more                                                                   LightGCN / BPR-MF
+                                                                                                Collaborative filtering on ratings only, ranking the same candidates
+ HR@K / MRR              Answer in top K / its rank          For one answer per user
+                                                                                                Same model, without your processing
+ Coverage / Novelty      Diversity and long-tail exposure    Not a substitute for accuracy      e.g., LLM sees item names only
+
+Choose at least two accuracy metrics and justify them. If recommendation reasons are
+one of your contributions, also evaluate explanation quality (human rating or                   A different data processing method
+LLM-as-judge).                                                                                  e.g., KG for the main method, LLM Wiki as the baseline
+
+ Fair comparison When comparing data processing methods, change only the processing;         Explain why each baseline is a fitting comparison.
+ candidates, model, and other inputs stay the same. With an LLM, keep prompt lengths
+ close (within about ±500 tokens) and report the average token count.
+
+
+  Common deductions Metrics not justified; fewer than two baselines or no reasons for choosing them; when comparing data processing, the model or other
+  conditions also differ.
+ 13
+PAPER REPORT · §7 RESULTS (1/2)
+                                                                                                                                                        8 pts
+Main Results                                                                                                                                            out of 100
+
+
+
+Compare the full method with all baselines under the experimental setup defined in §6.
+
+           EXAMPLE
+                                                                                                             Key points
+      Method                                   HR@10                 NDCG@10               Coverage          • List the results of the main method and all
+                                                                                                               baselines in a table, with the best result in each
+      LLM (no knowledge, baseline)             0.421 ± 0.009         0.236 ± 0.007         12.0%               column in bold
+
+      LLM + Wiki (baseline)                    0.566 ± 0.008         0.329 ± 0.006         16.1%             • If you use an LLM, report the average inference
+                                                                                                               cost per user (tokens, seconds)
+      Ours (LLM + KG)                          0.583 ± 0.007         0.341 ± 0.005         15.2%             • Interpreting the results (just luck? why you win or
+                                                                                                               lose?) is answered on the next slide
+  Test set results; ± is the std over 3 runs. Ours vs. Wiki: 1,000 bootstrap resamples over users, NDCG@10
+  difference 95% CI [0.004, 0.020].
+
+  Reading the results With names only, the LLM reaches NDCG@10 0.236; after reading the KG it
+  reaches 0.341, also beating the Wiki baseline (0.329), and the CI of the gap excludes 0, so it is not
+  just luck; but Wiki has higher coverage.
+
+
+
+
+  Common deductions Missing baselines; methods in the table not compared under the same setting.
+
+ 14
+PAPER REPORT · §7 RESULTS (2/2)
+                                                                                                                                                       10 pts
+Method Comparison: Does Data Processing Help?                                                                                                            out of 100
+
+
+
+Fix the candidates and model, change only the data processing, and compare the main method with each baseline.
+                                                                                                           EXAMPLE
+         Baseline 1                         Please answer
+  A      e.g., LLM, names only
+                                            • 1. Did you win? Does the main method beat each
+                                              baseline, and is the gap just luck? (rerun several
+         Main method                          times and report mean ± std, or compute
+  B      e.g., LLM + KG                       bootstrap confidence intervals)
+                                            • 2. Where do you win or lose? On slices such as
+                                              long-tail items, new users, or specific categories,
+  C      Baseline 2                           how do the methods differ?
+         e.g., LLM + LLM Wiki
+                                             • 3. Why? (summary) Summarize the main reasons
+                                               in a sentence or two, numbered (R1, R2…),
+Optional: if the main method has several       without details; each reason must have a
+components, remove one at a time to see each   matching case in §8.2
+                                                                                                    Reasons (cases in §8.2)
+one's contribution (ablation).
+                                                                                                    R1 KG captures explicit relations (designer, mechanics) → better
+                                                                                                    overall
+                                                                                                    R2 Wiki keeps vague traits (learning curve, vibe) → better on
+                                                                                                    long-tail items
+                                                                                                    R3 Wiki has generation errors → some items misranked
+
+
+
+  Common deductions Claiming a win when the gap may be luck; settings differ in more than the data processing; no slice analysis.
+
+ 15
+PAPER REPORT · §8 ANALYSIS (1/2)
+                                                                                                                                                           7 pts
+Cost & Interpretability Analysis                                                                                                                           out of 100
+
+
+
+Beyond effectiveness, judge whether your method is worth deploying.
+                                                                                 EXAMPLE
+Key points
+• Compare the build and inference cost of the main method                   Aspect                   KG (main method)                LLM Wiki (baseline)
+  and baselines in numbers (time, tokens, money)
+                                                                            Build cost               6 min, no LLM needed            3.4 h, 21M tokens
+• Faithfulness of recommendation reasons (if any): sample
+  reasons and check whether their statements are supported
+                                                                            Inference per user       16.2k tokens, 6.5 s             16.5k tokens, 6.8 s
+  by the input data
+• Weigh effect against cost, and give the target users a                    Adding items             Just add triples                Regenerate pages and links
+  recommendation
+                                                                            Faithful reasons         96% supported                   82% supported
+
+                                                                            Main error source        Schema gaps                     Hallucination, inconsistency
+  Statistical ≠ practical significance Wiki is only 0.012 below KG
+  overall and is better on long-tail items, but costs far more to build.   Faithfulness: 50 recommendation reasons per setting sampled and checked by hand.
+  Is it worth it? Judge from the user's point of view.                     Unsupported Wiki reasons were mostly information the LLM added on its own.
+
+
+
+
+  Common deductions Comparing effectiveness only and ignoring cost; recommendation reasons not checked for faithfulness to the input data.
+
+ 16
+PAPER REPORT · §8 ANALYSIS (2/2)
+                                                                                                                                                                     7 pts
+Case Study & Error Analysis                                                                                                                                             out of 100
+
+
+
+Use concrete cases to show when your method helps, when it hurts, and why.
+
+• At least 3 cases: at least one each where the method helps, where it hurts, and where the main method and a baseline differ
+• For each case, list the user history, the answer (the hidden game), each method's rank, and the cause, tagged with the matching §7.2 reason (R1, R2…)
+• Find common patterns, and propose the first improvement you would try
+
+
+           EXAMPLE
+
+  Numbers are the answer's rank (lower is better; top 10 is a hit); red cells are hits.
+
+                                                                                          Names
+      #    User history                                Answer                                        KG       Wiki     Likely reason
+                                                                                           only
+
+                                                                                                                       R1 KG has a "same designer" path to the answer; the
+      #1   Agricola, Le Havre (same designer)          A Feast for Odin (same designer)    38         4        12
+                                                                                                                       Wiki summary omits the designer
+
+                                                                                                                       R2 Wiki says "great for parties, learn in 5 min"; KG has
+      #2   Codenames, Dixit (party games)              The Crew (light co-op)              21        25         3
+                                                                                                                       only the "cooperative" category
+
+                                                                                                                       R3 Wiki wrongly calls it a "light family game"
+      #3   Terraforming Mars, Brass (heavy strategy)   Gaia Project (heavy strategy)        2         2        17
+                                                                                                                       (hallucination), so it is ranked lower
+
+  Back to §7.2 Cases #1–#3 support R1–R3 respectively; R3 shows that Wiki errors come from generation, so the first improvement is to add fact-checking to the pages.
+
+
+
+  Common deductions Fewer than 3 cases; cases without numbers; only successful cases picked; cases do not match the §7.2 reasons.
+
+ 17
+PAPER REPORT · §9 CONCLUSION & LIMITATIONS
+                                                                                                                                           5 pts
+Conclusion & Limitations                                                                                                                   out of 100
+
+
+
+Answer the research question raised in §1, and be honest about what the evidence cannot support.
+
+
+          Conclusion                                                                     Limitations
+
+   • Answer the §1 research question with key numbers                              • Data coverage: period, user groups, item categories
+   • Strengths and weaknesses of the main method vs. the                           • Model limitations (e.g., LLM pretraining memorization,
+     baselines, and when each fits                                                   prompt sensitivity)
+   • One actionable recommendation for target users (e.g., which                   • The next experiment you would run
+     one to deploy)
+   • No new results
+
+
+
+
+  Common deductions Restating results without answering the research question; no limitations discussed.
+
+ 18
+PAPER REPORT · CONTRIBUTIONS
+                                                                                                                                                    3 pts
+Contributions of Each Member                                                                                                                         out of 100
+
+
+
+List each member's concrete contributions as bullets, and disclose how AI tools were used.
+                                                                                  EXAMPLE
+Key points
+                                                                            Contributions of Each Member
+• One bullet per member: the concrete work and the sections or
+  figures they own                                                          • Member A (student ID): collected ratings and game descriptions; built the KG
+                                                                              (main method); wrote §3, §4.1.
+• AI use: which tools, for which steps, and which decisions the
+                                                                            • Member B (student ID): built the LLM Wiki baseline and its injection pipeline;
+  members made and verified themselves
+                                                                              wrote §4.2, §5.
+• Place this section before the references; it counts toward the 6          • Member C (student ID): baselines, method comparison, significance tests, and
+  pages                                                                       case study; wrote §6–§8.
+• AI tools are allowed; members are responsible for all results             • All: slides and proofreading.
+                                                                            AI Usage Statement
+                                                                            We used [tool name and version] to generate the LLM Wiki pages, write plotting
+  Free-riding? Members usually share one score; it may be adjusted
+                                                                            code, and polish the text. The method design, experiment design, and all
+  individually if contributions differ clearly. If a member does not take
+                                                                            conclusions were decided and verified by the team members.
+  part, contact the TA.
+
+
+
+
+ 19
+PRESENTATION
+                                                                                                                                      30%
+Oral Presentation                                                                                                                of the HW3 grade
+
+
+
+Tell your paper's story: a clear problem, a justified design, honest results.
+
+Talk outline                                                                                 Date
+                                                                                             Tue 2026-12-15, in class
+  1    Title & team                                6    Method
+                                                        Pipeline and model input
+
+                                                                                             Slides
+  2    Motivation                                  7    Setup                                PPTX or PDF, submitted with the report by
+       What, for whom, and why                          Split, metrics, baselines            2026-12-14; present from the submitted file
+
+
+  3    Task definition                             8    Results
+       Users, items, positives, I/O                     Main results and method comparison
+                                                                                             Time limit
+                                                                                             Strictly 8 minutes per team
+
+
+  4    Related work                                9    Analysis
+       How you differ                                   Cases and cost
+                                                                                             Graded on
+                                                                                             Story clarity, evidence for claims, readable figures,
+  5    Data processing                             10   Conclusion & roles                   timing
+       A processed example from your main method        Advice for users; who did what
+
+
+
+
+ 20
+SUBMISSION
+
+
+
+E3 Submission
+One submission per team on E3. Submission is due Mon 2026-12-14, 23:59.
+
+
+  Upload to E3                                                                                        Rules
+        HW3_<TeamID>.zip                                                                      • One member uploads for the whole team
+                                                                                              • Use the file names exactly as shown, or 5 points will be deducted from the
+              HW3_<TeamID>_report.pdf                                                           HW3 paper report.
+              • ACL template · At most 6 pages, excluding references.                         • If the GitHub repository link is not on the first page of the paper report, the
+              • GitHub repository link on the first page, below the title.                      paper report receives a score of 0.
+                                                                                              • GitHub repository: your code, datasets and a short README
+              HW3_<TeamID>_presentation.pptx/.pdf                                             • Pages after page 6 of the paper report are not read
+              • The slides you present on 2026-12-15
+
+
+
+
+                        Mon 2026-12-14, 23:59                                Tue 2026-12-15
+                                                                                                                                             No late submissions
+                                                                                                                                     ✕ Files uploaded after 2026-12-14 23:59
+                                                                                                                                       are not graded.
+                                  HW3 Deadline                               HW3 Presentation
+                            Report and slides on E3                          In class
+
+
+
+
+ 21
+GRADING
+
+
+
+Grading Policy
+HW3 grade = 70% report + 30% presentation + optional bonus.
+
+
+
+   70%                     Report                        30%                       Presentation         +6%                     Bonus
+
+   Scored out of 100 by section points (see “Paper       Story, evidence, clarity, timing, and Q&A      Up to +6% of the HW3 grade via the LLM TA Judge
+   Structure & Points”), then × 70%                                                                     (optional)
+
+
+
+
+What we assess
+ • Justified design decisions                        • Clear writing and figures                               LLM TA Judge
+ • Conclusions backed by your own experiments        • Creative, distinctive topic
+ • Fair comparison: baselines under the same setting • Meaningful additions beyond the section       An automated reviewer scores your report against
+                                                       requirements                                  the public rubric and returns written feedback. See
+ • Analysis cites concrete numbers and cases
+                                                                                                     the linked page for how to submit.
+
+
+
+                                                                                                     How the LLM TA Judge works →
+           Creative, distinctive topics score higher.
+
+
+
+ 22
+    Have Fun!
+Questions? Post on the E3 forum or email the TA.
+

@@ -22,11 +22,13 @@ reviews:
 
 pool:
   steamspy_pages: 3          # SteamSpy `all` pages (1,000 apps each, sorted by owners)
-  main_pool_size: 2000       # (A) top-N established games
+  main_pool_min_reviews: 200 # (A) SteamSpy `all` apps with positive+negative >= this
+                             # (`all` returns only ~2,369 apps and its tail is not sorted
+                             #  by owners, so we rank by review count instead; 2026-12-03)
   new_release_min_reviews: 200   # (B) games released 2025-07..2026-06 need >= this many reviews
 
 rate_limit:
-  steam_min_interval: 1.0    # seconds between Steam review requests (tune after pilot)
+  steam_min_interval: 0.5    # seconds between Steam review requests (1.0 had 0 throttles in 5-game test)
   steamspy_min_interval: 1.0 # SteamSpy: 1 req/s
   steamspy_all_interval: 61  # SteamSpy `all`: 1 req / 60 s
   max_retries: 8

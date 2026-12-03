@@ -1,0 +1,44 @@
+{
+  "n_reviews": 220478,
+  "n_games_with_reviews": 96,
+  "n_users": 213591,
+  "reviews_per_game_median": 3010.0,
+  "positive_rate": 0.886,
+  "share_received_for_free": 0.019,
+  "share_refunded": 0.005,
+  "reviews_by_period": {
+    "history": 154864,
+    "valid": 33014,
+    "test": 32600
+  },
+  "user_review_count_dist": {
+    ">=1": 213591,
+    ">=2": 5955,
+    ">=3": 646,
+    ">=5": 47,
+    ">=10": 5
+  },
+  "thresholds": {
+    "3": {
+      "users": 646,
+      "eligible_test_users": 87,
+      "eligible_valid_users": 102
+    },
+    "5": {
+      "users": 47,
+      "eligible_test_users": 11,
+      "eligible_valid_users": 14
+    }
+  },
+  "crawl": {
+    "backend": "new",
+    "elapsed_min_this_run": 38.1,
+    "requests": 3693,
+    "ok": 3693,
+    "throttled": 0,
+    "errors": 0,
+    "sec_per_game": 22.8,
+    "projected_hours_full": 12.0,
+    "note": "eligible users in the full pool will be much higher than the pilot (overlap grows super-linearly with the number of games)"
+  }
+}

@@ -65,17 +65,20 @@ def main() -> None:
     if args.probe_only:
         return
 
-    # 2) candidate pool from SteamSpy (sorted by owners)
+    # 2) candidate pool from SteamSpy, ranked by review count (positive + negative)
     apps = fetch_all_pages(cfg["pool"]["steamspy_pages"], ROOT / "data/raw/steamspy_all.json",
                            interval=rl["steamspy_all_interval"])
-    pool = [int(a["appid"]) for a in apps][: cfg["pool"]["main_pool_size"]]
+    n_rev = lambda a: int(a.get("positive") or 0) + int(a.get("negative") or 0)
+    ranked = sorted(apps, key=n_rev, reverse=True)
+    pool = [int(a["appid"]) for a in ranked if n_rev(a) >= cfg["pool"]["main_pool_min_reviews"]]
     n = args.n_games or pc["n_games"]
     rng = random.Random(pc["seed"])
     sample = sorted(rng.sample(pool, min(n, len(pool))))
     out_dir = ROOT / "data/raw/reviews_pilot"
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "_sample.json").write_text(json.dumps(sample))
-    log.info("pilot sample: %d games from top-%d pool", len(sample), len(pool))
+    log.info("pilot sample: %d games from a pool of %d (>= %d reviews)", len(sample), len(pool),
+             cfg["pool"]["main_pool_min_reviews"])
 
     # 3) crawl
     windows = quarter_windows(cfg["time"]["start"], cfg["time"]["end"])
@@ -94,7 +97,7 @@ def main() -> None:
     stats["crawl"] = {"backend": backend, "elapsed_min_this_run": round(elapsed / 60, 1),
                       **client.stats,
                       **project_full_crawl(stats, len(sample),
-                                           cfg["pool"]["main_pool_size"] + 400, elapsed)}
+                                           len(pool) + 400, elapsed)}
     (ROOT / "pilot_stats.json").write_text(json.dumps(stats, indent=2, ensure_ascii=False))
     (ROOT / "pilot_stats.md").write_text(to_markdown(stats), encoding="utf-8")
     print(to_markdown(stats))

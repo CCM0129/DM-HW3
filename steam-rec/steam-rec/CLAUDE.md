@@ -50,9 +50,11 @@
   - 主要 API：`IUserReviewsService/GetAppReviews`（新版，`input_json`，支援 `date_range_start/end`）
   - Fallback：`store.steampowered.com/appreviews/<appid>?json=1`（已 deprecated，沒有日期篩選）
 - **Metadata**：`store.steampowered.com/api/appdetails`（約 200 次 / 5 分鐘）＋ SteamSpy `appdetails`（tags，每秒 1 次）。
-- **遊戲池**：
-  - (A) 發售日早於 2025-07、評論數排前約 2,000 名的遊戲（從 SteamSpy `all` 取，依 owners 排序）
-  - (B) 2025-07 到 2026-06 之間發售、**評論數 ≥200** 的新遊戲 → 冷啟動 slice
+- **遊戲池**（2026-12-03 pilot 後修正）：SteamSpy `all` 實際只回傳 2,369 款（page 從 0 開始，第 3 頁只有 370 款），而且後段並非依 owners 排序。改為**依 SteamSpy 評論數（positive+negative）排序，取 ≥200 則**（1,486 款），再用 `appdetails` 的發售日切分：
+  - (A) 發售日 < 2025-07-01
+  - (B) 2025-07-01 ≤ 發售日 < 2026-07-01 → 冷啟動 slice
+  - 2026-07 之後才發售、`type != game`、發售日無法解析 → 排除（理由記在 `data/raw/pool_summary.json`）
+  - Limitation：SteamSpy 評論數是現在的累計數（包含測試期之後），用它選遊戲池有輕微的未來資訊，論文要寫。
 - **時間範圍**：評論抓 2023-01-01 到 2026-06-30（UTC）。
 - **爬取參數**：`languages=all`、`purchase_type=all`、預設過濾 review bomb、每款遊戲**每季最多 215 則**（14 季合計約 3,000 則），評論內文一併保存。
 - **使用者門檻**：使用者決定 **≥3 則評論**（不是 5）。pilot 會同時報告 3 和 5 的數字；歷史短的使用者可以當作一個 slice。
@@ -76,8 +78,8 @@
 
 | 站 | 內容 | 狀態 |
 |---|---|---|
-| 1 | 資料蒐集（遊戲池、時間、爬取參數、pilot） | **程式已寫好、mock 測試通過；尚未對真實 API 執行** |
-| 2 | 清理與互動定義（positive 門檻、過濾 `received_for_free` / `refunded`、k-core） | 待討論，需要 pilot 數字 |
+| 1 | 資料蒐集（遊戲池、時間、爬取參數、pilot） | pilot 完成（`pilot_stats.md`）；**完整爬取 2026-12-03 晚上開始**（`python -m scripts.crawl_full`，可續跑，log 在 `crawl_full.log`） |
+| 2 | 清理與互動定義 | **已決定、程式已寫**（`src/data/clean.py`、`python -m scripts.clean`），等完整爬取結束後執行 |
 | 3 | 切分與測試題（時間切點、候選集、negative 抽樣方式） | 待討論 |
 | 4 | KG 設計（schema、來源、leakage） | 待討論 |
 | 5 | 模型輸入（路徑檢索、prompt、token 預算） | 待討論 |
@@ -86,7 +88,20 @@
 | 8 | UI（Streamlit） | 待討論 |
 | 9 | 論文與簡報 | 待討論 |
 
-**下一步**：使用者執行 pilot，把 `pilot_stats.md` 的結果拿來討論第 2 站。
+## Pilot 結果（2026-12-03，100 款遊戲，請求間隔 0.5 秒）
+
+- 3,693 個請求，0 次 429，每款遊戲約 23 秒 → 完整爬取（約 1,400 款）約 12 小時。新版 review API 匿名可用，不需要 API key。
+- 220k 則評論、214k 位使用者；≥3 則的使用者 646 人（≥5 只有 47 → 確認用 ≥3）。子抽樣顯示 ≥3 則使用者數約隨遊戲數的 2.5 次方成長，完整遊戲池的可用測試使用者會遠多於 LLM 跑得完的量 → Stage 3 要抽樣測試使用者。
+
+## Stage 2 決定（2026-12-03，使用者全部照建議）
+
+1. `voted_up` = 喜歡。只有好評當預測答案；負評保留在使用者歷史中，prompt 裡標成「不喜歡」。
+2. 剔除 `received_for_free` 和 `refunded` 的評論（pilot 中約 2.4%）。
+3. 使用者資格：history 期間評論數 ≥2（好評負評都算），而且在 valid/test 期間有 ≥1 則好評（= 「≥3 則」；只看 history 計數，避免用到未來資訊）。
+4. 不對遊戲做 k-core（互動少的遊戲正是冷啟動和長尾 slice）。只對使用者設門檻。
+5. 不做遊玩時數過濾，只在報告中列出分布（pilot：中位數 15 小時，p10 為 2.7 小時）。
+
+**下一步**：完整爬取完成後執行 `python -m scripts.clean`，再拿 `data/processed/clean_stats.json` 的數字討論第 3 站（切分與測試題、測試使用者要抽多少人）。
 
 ```bash
 pip install -r requirements.txt
@@ -120,7 +135,11 @@ Streamlit：
 ```
 configs/crawl.yaml          Stage 1 參數（時間、每季上限、rate limit、pilot）
 src/crawl/client.py         依序發送請求 + 固定間隔 + 指數退避（429/403/5xx）
-src/crawl/steamspy.py       SteamSpy `all` 頁面（遊戲池）
+src/crawl/steamspy.py       SteamSpy `all` 頁面（0-based，每頁分開快取）
+src/crawl/appdetails.py     商店 appdetails（發售日 + KG 用的 metadata）
+src/data/clean.py           Stage 2 清理規則
+scripts/crawl_full.py       完整爬取：appdetails → 遊戲池 A/B → 評論（data/raw/reviews/）
+scripts/clean.py            Stage 2 → data/processed/interactions.csv.gz + clean_stats.json
 src/crawl/reviews.py        評論爬蟲：新/舊兩種 backend、每季上限、可續跑（_state.jsonl）
 src/analysis/pilot_stats.py pilot 統計：使用者重疊、各期間評論數、可用測試使用者數
 scripts/pilot.py            pilot 主程式

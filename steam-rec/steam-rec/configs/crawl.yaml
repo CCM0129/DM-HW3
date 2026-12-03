@@ -26,10 +26,13 @@ pool:
                              # (`all` returns only ~2,369 apps and its tail is not sorted
                              #  by owners, so we rank by review count instead; 2026-12-03)
   new_release_min_reviews: 200   # (B) games released 2025-07..2026-06 need >= this many reviews
+  new_release_start: "2025-07-01" # release < this -> pool A; [start, end) -> pool B
+  new_release_end: "2026-07-01"   # released on/after this -> excluded (no reviews in window)
 
 rate_limit:
   steam_min_interval: 0.5    # seconds between Steam review requests (1.0 had 0 throttles in 5-game test)
   steamspy_min_interval: 1.0 # SteamSpy: 1 req/s
+  appdetails_min_interval: 1.6 # store appdetails: ~200 req / 5 min
   steamspy_all_interval: 61  # SteamSpy `all`: 1 req / 60 s
   max_retries: 8
 

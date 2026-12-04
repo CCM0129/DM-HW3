@@ -55,3 +55,32 @@ def fetch_all_pages(n_pages: int, out_path: Path, interval: float = 61) -> list[
     out_path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
     log.info("saved %d apps -> %s", len(result), out_path)
     return result
+
+
+def fetch_tags(appids: list[int], out_path: Path, interval: float = 1.0) -> dict[int, dict]:
+    """SteamSpy request=appdetails -> {appid: {tag: votes}} (up to 20 tags per game).
+
+    Tags are a CURRENT snapshot of community votes (they may include votes cast after
+    the history period); only the top-K are used in the KG, see Limitations.
+    Resumable: one JSON line per app in `out_path`.
+    """
+    done: dict[int, dict] = {}
+    if out_path.exists():
+        with out_path.open(encoding="utf-8") as f:
+            for row in map(json.loads, f):
+                done[int(row["appid"])] = row["tags"]
+    todo = [a for a in appids if a not in done]
+    log.info("SteamSpy tags: %d cached, %d to fetch", len(done), len(todo))
+    client = PoliteClient(min_interval=interval)
+    with out_path.open("a", encoding="utf-8") as f:
+        for i, appid in enumerate(todo, 1):
+            data = client.get_json(API, {"request": "appdetails", "appid": appid}) or {}
+            tags = data.get("tags") or {}
+            if isinstance(tags, list):          # SteamSpy returns [] when there are no tags
+                tags = {}
+            f.write(json.dumps({"appid": appid, "tags": tags}, ensure_ascii=False) + "\n")
+            f.flush()
+            done[appid] = tags
+            if i % 100 == 0 or i == len(todo):
+                log.info("tags %d/%d | %s", i, len(todo), client.stats)
+    return done

@@ -6,6 +6,8 @@ data/raw/
 pilot.log
 crawl_full.log
 # contains raw steamids; publish only a salted-hash version
-data/processed/
+data/processed/*
+!data/processed/kg/
 crawl_coldstart.log
 crawl_counts.log
+crawl_tags.log

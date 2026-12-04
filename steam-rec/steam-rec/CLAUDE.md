@@ -79,6 +79,27 @@
 - 社群 tags 是現在的快照，可能包含測試期之後的資訊 → 要嘛只用發售時就有的欄位，要嘛在 Limitations 說明。這個 Stage 4 再決定。
 - LLM 預訓練可能記得熱門遊戲 → 在 §6 討論；測試期在多數模型的訓練截止日之後是有利的論點。
 
+## KG 設計（Stage 4，2026-12-04 決定；程式 `src/kg/build.py`、`python -m scripts.build_kg`）
+
+10 種關係，**只放內容資訊**（沒有共同喜好、熱門度、好評率這類從互動算出來的邊）：
+
+| 關係 | 來源 | 備註 |
+|---|---|---|
+| `developed_by` / `published_by` | appdetails | 名稱正規化（去掉 Inc./Ltd. 等），移植版的掛名（例如 "Feral Interactive (Mac)"）丟掉 |
+| `has_genre` | appdetails | Steam 的 21 個 genre |
+| `has_mode` | appdetails categories | 只保留玩法相關的（單人、co-op、PvP、MMO、VR、手把、模組、內購）；成就、雲端存檔、交易卡等丟掉 |
+| `has_tag` | SteamSpy `appdetails` | 依投票數取前 10 個，跳過與 Steam genre 重複的。**是現在的快照，論文 Limitations 要寫** |
+| `in_series` | Wikidata P179 | 用 Steam appid（P1733）對應 |
+| `in_franchise` | Wikidata P8345 + P1434 | 跟 series 重複的去掉 |
+| `has_fine_genre` | Wikidata P136 | 221 種，例如 Metroidvania、soulsvania |
+| `composed_by` | Wikidata P86 | |
+| `created_by` | Wikidata P57 導演 + P287 設計師 | |
+
+- 公司和人物共用同一種節點（`agent:`），讓 Edmund McMillen 能把 Mewgenics 和 The Binding of Isaac 連起來。
+- 使用者另外考慮過但沒選的：from_country、engine、年代、價格、成人內容、history 好評率、熱門度、共同喜好。
+- 公平性：B4 拿到**完全相同的 triples**，只是改寫成文字；兩者的差別只在 Stage 5 的路徑結構。
+- 輸出：`data/processed/kg/`（triples.tsv、games.tsv、kg_stats.json、example.md），裡面沒有使用者資料，所以要 commit。
+
 ## 目前進度
 
 | 站 | 內容 | 狀態 |
@@ -86,7 +107,7 @@
 | 1 | 資料蒐集 | **完成**（2026-12-04 06:15）：1,411 款（A 1,385 / B 26），347 萬則評論，51,256 個請求 0 次 429 |
 | 2 | 清理與互動定義 | **完成**：`data/processed/{interactions.csv.gz, games.csv, clean_stats.json}` |
 | 3 | 切分與測試題 | **完成**：`data/processed/questions/{valid,test,coldstart}.jsonl`；真實評論數（`crawl_counts`）在背景抓取中，約 2.5 小時 |
-| 4 | KG 設計（schema、來源、leakage） | 待討論 |
+| 4 | KG 設計 | **已決定**，見上面的「KG 設計」 |
 | 5 | 模型輸入（路徑檢索、prompt、token 預算） | 待討論 |
 | 6 | Baselines 實作 | 待討論 |
 | 7 | 評估與分析（指標、bootstrap、slices、≥3 cases、成本、理由的 faithfulness） | 待討論 |
@@ -115,7 +136,7 @@
 - **測試題（2026-12-04 產生）**：valid 500 題（可用使用者 27,751 人）、test 2,000 題（23,005 人，答案涵蓋 904 款遊戲）、冷啟動 2,000 題（3,739 人；答案：Mewgenics 1,431、Silksong 510、FFT 59）。冷啟動結果實際上幾乎只由 2 款遊戲決定，報告時要**分遊戲列出**，並在 Limitations 說明。
 - 注意：每季上限 215 則，所以 `n_history` 是「爬到的數量」，最高約 2,150，不是真實熱門度。
 
-**下一步**：討論第 4 站（KG 設計：要用哪些關係、tags 的 leakage、路徑怎麼挑選和設預算）。
+**下一步**：討論第 5 站（路徑檢索：從使用者歷史到候選遊戲的路徑怎麼找、怎麼排序、每個候選放幾條；prompt 格式；KG 和 B4 的 token 預算對齊）。
 
 ```bash
 pip install -r requirements.txt
@@ -159,6 +180,10 @@ scripts/crawl_counts.py     history 每季真實評論數（熱門度）
 src/eval/questions.py       Stage 3 出題規則
 scripts/build_questions.py  → data/processed/questions/*.jsonl
 configs/eval.yaml           Stage 3 參數（seed、抽樣人數、negatives）
+scripts/crawl_tags.py       SteamSpy tags → data/raw/steamspy_tags.jsonl
+src/kg/wikidata.py          Wikidata SPARQL（P179/P136/P8345/P1434/P86/P57/P287）→ data/raw/wikidata.json
+src/kg/build.py             KG schema 與正規化規則
+scripts/build_kg.py         → data/processed/kg/
 src/crawl/reviews.py        評論爬蟲：新/舊兩種 backend、每季上限、可續跑（_state.jsonl）
 src/analysis/pilot_stats.py pilot 統計：使用者重疊、各期間評論數、可用測試使用者數
 scripts/pilot.py            pilot 主程式

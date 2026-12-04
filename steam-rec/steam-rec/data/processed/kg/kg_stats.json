@@ -1,0 +1,303 @@
+{
+  "n_triples": 30101,
+  "n_entities": 2775,
+  "relations": {
+    "composed_by": {
+      "triples": 360,
+      "games_covered": 287,
+      "coverage": 0.203,
+      "entities": 224,
+      "entities_shared_by_2plus_games": 73,
+      "top": [
+        [
+          "agent:jesper kyd",
+          12
+        ],
+        [
+          "agent:inon zur",
+          10
+        ],
+        [
+          "agent:mike morasky",
+          8
+        ],
+        [
+          "agent:mick gordon",
+          7
+        ],
+        [
+          "agent:jeremy soule",
+          6
+        ]
+      ]
+    },
+    "created_by": {
+      "triples": 186,
+      "games_covered": 139,
+      "coverage": 0.099,
+      "entities": 142,
+      "entities_shared_by_2plus_games": 30,
+      "top": [
+        [
+          "agent:todd howard",
+          5
+        ],
+        [
+          "agent:emil pagliarulo",
+          4
+        ],
+        [
+          "agent:johan andersson",
+          4
+        ],
+        [
+          "agent:edmund mcmillen",
+          3
+        ],
+        [
+          "agent:david cage",
+          3
+        ]
+      ]
+    },
+    "developed_by": {
+      "triples": 1617,
+      "games_covered": 1411,
+      "coverage": 1.0,
+      "entities": 1130,
+      "entities_shared_by_2plus_games": 214,
+      "top": [
+        [
+          "agent:capcom",
+          21
+        ],
+        [
+          "agent:valve",
+          18
+        ],
+        [
+          "agent:square enix",
+          15
+        ],
+        [
+          "agent:ubisoft montreal",
+          12
+        ],
+        [
+          "agent:bethesda game studios",
+          11
+        ]
+      ]
+    },
+    "has_fine_genre": {
+      "triples": 2890,
+      "games_covered": 1366,
+      "coverage": 0.968,
+      "entities": 221,
+      "entities_shared_by_2plus_games": 141,
+      "top": [
+        [
+          "fine_genre:action game",
+          194
+        ],
+        [
+          "fine_genre:action adventure game",
+          185
+        ],
+        [
+          "fine_genre:role playing video game",
+          174
+        ],
+        [
+          "fine_genre:adventure video game",
+          163
+        ],
+        [
+          "fine_genre:first person shooter",
+          153
+        ]
+      ]
+    },
+    "has_genre": {
+      "triples": 3903,
+      "games_covered": 1407,
+      "coverage": 0.997,
+      "entities": 21,
+      "entities_shared_by_2plus_games": 20,
+      "top": [
+        [
+          "genre:action",
+          821
+        ],
+        [
+          "genre:indie",
+          689
+        ],
+        [
+          "genre:adventure",
+          627
+        ],
+        [
+          "genre:rpg",
+          402
+        ],
+        [
+          "genre:simulation",
+          343
+        ]
+      ]
+    },
+    "has_mode": {
+      "triples": 5055,
+      "games_covered": 1404,
+      "coverage": 0.995,
+      "entities": 15,
+      "entities_shared_by_2plus_games": 15,
+      "top": [
+        [
+          "mode:single player",
+          1268
+        ],
+        [
+          "mode:multiplayer",
+          683
+        ],
+        [
+          "mode:full controller support",
+          682
+        ],
+        [
+          "mode:co op",
+          458
+        ],
+        [
+          "mode:pvp",
+          383
+        ]
+      ]
+    },
+    "has_tag": {
+      "triples": 13795,
+      "games_covered": 1410,
+      "coverage": 0.999,
+      "entities": 393,
+      "entities_shared_by_2plus_games": 361,
+      "top": [
+        [
+          "tag:story rich",
+          395
+        ],
+        [
+          "tag:open world",
+          360
+        ],
+        [
+          "tag:first person",
+          355
+        ],
+        [
+          "tag:atmospheric",
+          308
+        ],
+        [
+          "tag:shooter",
+          265
+        ]
+      ]
+    },
+    "in_franchise": {
+      "triples": 123,
+      "games_covered": 104,
+      "coverage": 0.074,
+      "entities": 70,
+      "entities_shared_by_2plus_games": 16,
+      "top": [
+        [
+          "franchise:warhammer",
+          13
+        ],
+        [
+          "franchise:star wars",
+          11
+        ],
+        [
+          "franchise:star wars legends",
+          8
+        ],
+        [
+          "franchise:half life portal universe",
+          8
+        ],
+        [
+          "franchise:star wars universe",
+          4
+        ]
+      ]
+    },
+    "in_series": {
+      "triples": 619,
+      "games_covered": 589,
+      "coverage": 0.417,
+      "entities": 348,
+      "entities_shared_by_2plus_games": 144,
+      "top": [
+        [
+          "series:call of duty",
+          10
+        ],
+        [
+          "series:resident evil",
+          10
+        ],
+        [
+          "series:assassin s creed",
+          10
+        ],
+        [
+          "series:total war",
+          8
+        ],
+        [
+          "series:five nights at freddy s",
+          8
+        ]
+      ]
+    },
+    "published_by": {
+      "triples": 1553,
+      "games_covered": 1406,
+      "coverage": 0.996,
+      "entities": 809,
+      "entities_shared_by_2plus_games": 186,
+      "top": [
+        [
+          "agent:electronic arts",
+          43
+        ],
+        [
+          "agent:bethesda softworks",
+          30
+        ],
+        [
+          "agent:ubisoft",
+          30
+        ],
+        [
+          "agent:bandai namco entertainment",
+          27
+        ],
+        [
+          "agent:xbox game studios",
+          26
+        ]
+      ]
+    }
+  },
+  "triples_per_game": {
+    "mean": 21.3,
+    "min": 4,
+    "max": 37
+  },
+  "top_k_tags": 10,
+  "games_missing_tags": 0
+}

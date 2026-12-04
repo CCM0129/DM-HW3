@@ -180,7 +180,7 @@ invalid JSON 全部 0%，少於 10 個合法 id ≤0.4%。診斷（scratchpad �
 | HR@10 / NDCG@10 | valid | coldstart_valid | test | coldstart (test) |
 |---|---|---|---|---|
 | B1 MostPop | 0.130 / 0.053 | 0 / 0 | 0.133 / 0.055 | 0 / 0 |
-| B2 BPR-MF（round 2） | 0.492 / 0.275 | 0 / 0 | 0.469 / 0.259 | 0 / 0 |
+| B2 BPR-MF（round 3：dim 128、reg 0.03、51 epochs） | 0.548 / 0.318 | 0 / 0 | 0.503 / 0.282 | 0 / 0 |
 | B2b ItemKNN | 0.536 / 0.300 | 0.002 / 0.001 | 0.502 / 0.281 | 0.003 / 0.001 |
 | B5 KG-overlap | 0.424 / 0.236 | 0.356 / 0.197 | 0.400 / 0.217 | 0.349 / 0.179 |
 | **Ours KG scorer** | **0.550 / 0.321** | 0.474 / 0.237 | **0.501 / 0.286** | **0.407 / 0.194** |
@@ -197,7 +197,7 @@ invalid JSON 全部 0%，少於 10 個合法 id ≤0.4%。診斷（scratchpad �
 | 3 | 切分與測試題 | **完成**：`data/processed/questions/{valid,test,coldstart}.jsonl`；真實評論數（`crawl_counts`）完成，14,110 筆 |
 | 4 | KG 設計 | **已決定**，見上面的「KG 設計」 |
 | 5 | 模型輸入 | 改成方案 P（見「方案 P」）：KG scorer 排序 + LLM 寫理由；實驗 2 的 LLM 重排凍結 |
-| 6 | Baselines 實作 | **完成**：MostPop、BPR-MF、ItemKNN、B5（BPR round 3 在跑） |
+| 6 | Baselines 實作 | **完成**：MostPop、BPR-MF、ItemKNN、B5 |
 | 7 | 評估與分析（指標、bootstrap、slices、≥3 cases、成本、理由的 faithfulness） | 待討論 |
 | 8 | UI（Streamlit） | 待討論 |
 | 9 | 論文與簡報 | 待討論 |

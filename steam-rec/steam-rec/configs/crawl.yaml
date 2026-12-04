@@ -44,3 +44,6 @@ pilot:
   n_games: 100
   seed: 42
   thresholds: [3, 5]         # report user counts for both thresholds
+
+coldstart_crawl:             # scripts/crawl_coldstart.py (separate cold-start eval set)
+  per_window_cap: 1000000    # effectively uncapped; valid + test quarters only

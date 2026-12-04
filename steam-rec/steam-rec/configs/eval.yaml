@@ -1,0 +1,16 @@
+# ===== Stage 3: evaluation questions (decided 2026-12-04) =====
+seed: 42
+
+# Every model input (KG, CF training, popularity, user profile) uses the HISTORY period
+# only: [time.start, split.history_end) from configs/crawl.yaml.
+min_history_reviews: 2       # eligible user: >= 2 history reviews (liked or disliked)
+
+n_negatives: 49              # 1 target + 49 negatives = 50 candidates
+negatives: uniform           # uniform over pool games the user never interacted with (any
+                             # period) that were released on/before the target review date
+
+sets:
+  valid:      {period: valid, n_users: 500}    # tuning only (prompt, knowledge budget, hparams)
+  test:       {period: test,  n_users: 2000}   # run ONCE after all design decisions
+  coldstart:  {period: test,  n_users: 2000}   # separate set: target = first liked cold-start game
+                                               # (uses data/raw/reviews_coldstart, uncapped)

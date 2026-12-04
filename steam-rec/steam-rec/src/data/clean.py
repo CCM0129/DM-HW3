@@ -13,7 +13,9 @@ Rules
    No playtime filter (only its distribution is reported).
 6. Cold-start games are defined by data, not by the store release date
    (early-access titles such as Hades II have a 2025 "release" but plenty of history
-   reviews): cold_start = (# clean history interactions <= cold_start_max_history).
+   reviews): cold_start = (# RAW history reviews <= cold_start_max_history).
+   Raw = before rule 3, so a free game whose reviews are all `received_for_free`
+   (e.g. Captain Spirit) is not mistaken for a new game.
 7. User eligibility (a question for period P in {valid, test}):
    >= 2 reviews (liked or disliked) in history AND >= 1 liked review in P.
    (2 history + 1 target = the ">= 3 reviews" threshold; counted on history only,
@@ -68,8 +70,10 @@ def clean(raw: pd.DataFrame, pool: list[dict], split: dict,
     refunded = df["refunded"].fillna(False).astype(bool)
     stats["dropped_received_for_free"] = int(free.sum())
     stats["dropped_refunded"] = int((refunded & ~free).sum())
-    df = df[~free & ~refunded].copy()
 
+    raw_hist = df.loc[assign_period(df["timestamp_created"], split) == "history", "appid"]
+    n_history_raw = raw_hist.value_counts()           # before the free/refunded filter
+    df = df[~free & ~refunded].copy()
     df["label"] = df["voted_up"].astype(bool).astype(int)
     df["period"] = assign_period(df["timestamp_created"], split)
     df["pool"] = df["appid"].map(pool_label)
@@ -87,7 +91,7 @@ def clean(raw: pd.DataFrame, pool: list[dict], split: dict,
         f"p{int(q * 100)}": round(float(pt.quantile(q)), 1) for q in [0.1, 0.25, 0.5, 0.75, 0.9]}
     stats["eligible_users"] = eligible_users(out)
 
-    games = game_table(out, pool, cold_start_max_history)
+    games = game_table(out, pool, cold_start_max_history, n_history_raw)
     stats["cold_start_max_history"] = cold_start_max_history
     stats["n_cold_start_games"] = int(games["cold_start"].sum())
     stats["cold_start_by_release_pool"] = (
@@ -96,14 +100,16 @@ def clean(raw: pd.DataFrame, pool: list[dict], split: dict,
     return out, games, stats
 
 
-def game_table(df: pd.DataFrame, pool: list[dict], cold_start_max_history: int) -> pd.DataFrame:
+def game_table(df: pd.DataFrame, pool: list[dict], cold_start_max_history: int,
+               n_history_raw: pd.Series) -> pd.DataFrame:
     """Per-game counts. Popularity / cold-start use the HISTORY period only (no leakage)."""
     g = pd.DataFrame(pool)[["appid", "name", "pool", "release_date"]]
     hist = df[df["period"] == "history"].groupby("appid").size().rename("n_history")
     for p in ["valid", "test"]:
         g[f"n_{p}"] = g["appid"].map(df[df["period"] == p].groupby("appid").size()).fillna(0).astype(int)
     g["n_history"] = g["appid"].map(hist).fillna(0).astype(int)
-    g["cold_start"] = g["n_history"] <= cold_start_max_history
+    g["n_history_raw"] = g["appid"].map(n_history_raw).fillna(0).astype(int)
+    g["cold_start"] = g["n_history_raw"] <= cold_start_max_history
     return g.sort_values("n_history", ascending=False).reset_index(drop=True)
 
 

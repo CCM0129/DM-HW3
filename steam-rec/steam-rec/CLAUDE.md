@@ -60,12 +60,17 @@
 - **使用者門檻**：使用者決定 **≥3 則評論**（不是 5）。pilot 會同時報告 3 和 5 的數字；歷史短的使用者可以當作一個 slice。
 - 使用者有 Steam 帳號，可以申請 Web API key（放在 `.env`，**不要 commit**）。
 
-## 預定的切分（Stage 3 再正式確認）
+## 切分與測試題（Stage 3，2026-12-04 使用者全部照建議；設定在 `configs/eval.yaml`）
 
 - History：[2023-01-01, 2025-07-01)：建 KG、訓練 CF、計算熱門度都**只能**用這段
 - Validation：[2025-07-01, 2026-01-01)：調 prompt、知識預算、超參數
 - Test：[2026-01-01, 2026-07-01)：所有設計定案後**只跑一次**
-- 測試題目：每位使用者在該期間的第一則好評當答案，加上 49 個沒互動過的遊戲作為 negative（固定 seed），組成 **1+49 候選集**。候選集存成檔案，所有方法共用。
+- 測試題目：每位使用者在該期間的第一則好評當答案，加上 49 個 negative，組成 **1+49 候選集**。候選集存成檔案（`data/processed/questions/{valid,test,coldstart}.jsonl`，`python -m scripts.build_questions`），所有方法共用。
+  - 使用者資格：history 評論 ≥2。**使用者 profile 只用 history 期間**（不含 valid），與 KG / CF / 熱門度一致。
+  - Negatives：從使用者在**任何期間**都沒互動過、而且在答案日期當天或之前已發售的遊戲中**均勻**抽樣（seed 42）。熱門度加權抽樣可以時間夠再當補充實驗。
+  - 抽樣人數：valid 500 人（只用來調參）、test 2,000 人（只跑一次）、**冷啟動測試集**最多 2,000 人（分開報告）。
+  - 冷啟動測試集：答案是使用者在 test 期間第一個給好評的冷啟動遊戲。用 `scripts/crawl_coldstart.py` 對冷啟動遊戲補抓 valid/test 期間的評論，**不設上限**（存在 `data/raw/reviews_coldstart/`）。只用在這個測試集，主測試集仍使用有上限的資料，以免冷啟動遊戲在主測試集中比例過高。
+- **熱門度**：有上限的爬取讓 508 款遊戲的數量卡在上限，所以改用 `scripts/crawl_counts.py` 抓每款遊戲每個 history 季的真實評論數（API 的 `total_matching`），存在 `data/raw/review_counts.jsonl`。MostPop 和長尾 slice 都用這個數字，取代 SteamSpy 的累計數。
 - 指標：HR@10、NDCG@10、MRR，再加上 Coverage 和長尾佔比；mean ± std 或對使用者做 bootstrap 95% CI。
 - Slices：新遊戲（冷啟動）、長尾、使用者歷史長短。
 
@@ -80,7 +85,7 @@
 |---|---|---|
 | 1 | 資料蒐集 | **完成**（2026-12-04 06:15）：1,411 款（A 1,385 / B 26），347 萬則評論，51,256 個請求 0 次 429 |
 | 2 | 清理與互動定義 | **完成**：`data/processed/{interactions.csv.gz, games.csv, clean_stats.json}` |
-| 3 | 切分與測試題（時間切點、候選集、negative 抽樣方式） | 待討論 |
+| 3 | 切分與測試題 | **完成**：`data/processed/questions/{valid,test,coldstart}.jsonl`；真實評論數（`crawl_counts`）在背景抓取中，約 2.5 小時 |
 | 4 | KG 設計（schema、來源、leakage） | 待討論 |
 | 5 | 模型輸入（路徑檢索、prompt、token 預算） | 待討論 |
 | 6 | Baselines 實作 | 待討論 |
@@ -100,16 +105,17 @@
 3. 使用者資格：history 期間評論數 ≥2（好評負評都算），而且在 valid/test 期間有 ≥1 則好評（= 「≥3 則」；只看 history 計數，避免用到未來資訊）。
 4. 不對遊戲做 k-core（互動少的遊戲正是冷啟動和長尾 slice）。只對使用者設門檻。
 5. 不做遊玩時數過濾，只在報告中列出分布（完整資料：中位數 13.8 小時，p10 為 2.4 小時）。
-6. **冷啟動用資料定義**（2026-12-04 使用者決定）：遊戲在清理後的 history 互動數 ≤ `slices.cold_start_max_history`（預設 0），**不看**商店發售日。熱門度、長尾也一律只用 history 計算。
+6. **冷啟動用資料定義**（2026-12-04 使用者決定）：遊戲在**清理前**的 history 評論數 ≤ `slices.cold_start_max_history`（預設 0），**不看**商店發售日。用清理前的數字，是因為 Captain Spirit（免費遊戲）的評論全部都是 `received_for_free`，被清理掉之後會被誤判成冷啟動。熱門度、長尾也一律只用 history 計算。
 
 ## 清理後的數字（2026-12-04）
 
 - 3,372,049 則評論（history 239 萬 / valid 49 萬 / test 49 萬），2,587,954 位使用者，好評率 86.9%；剔除 free 84,402 則、refunded 15,474 則。
 - 符合資格的使用者：history ≥2 有 272,406 人；valid 27,751 人、test 23,005 人 → 遠多於 LLM 跑得完的量，Stage 3 要抽樣。
-- 冷啟動（history = 0）只有 4 款：Silksong、FF Tactics Ivalice Chronicles、Mewgenics（只在 test 期有評論）、Captain Spirit（幾乎沒有評論）。第一個好評是冷啟動遊戲的測試題：valid 59 題、test 60 題 → **統計力不足，Stage 3 要決定怎麼處理**。
+- 冷啟動（清理前 history = 0）只有 3 款：Silksong、FF Tactics Ivalice Chronicles、Mewgenics（2026-02 發售，只在 test 期有評論）。有上限的資料中，答案是冷啟動遊戲的題目只有 valid 59 題、test 60 題 → Stage 3 對這 3 款補抓 valid/test 期間的評論，不設上限（Silksong 40.9 萬、Mewgenics 5.0 萬、FFT 6,383 則）。
+- **測試題（2026-12-04 產生）**：valid 500 題（可用使用者 27,751 人）、test 2,000 題（23,005 人，答案涵蓋 904 款遊戲）、冷啟動 2,000 題（3,739 人；答案：Mewgenics 1,431、Silksong 510、FFT 59）。冷啟動結果實際上幾乎只由 2 款遊戲決定，報告時要**分遊戲列出**，並在 Limitations 說明。
 - 注意：每季上限 215 則，所以 `n_history` 是「爬到的數量」，最高約 2,150，不是真實熱門度。
 
-**下一步**：討論第 3 站（切分與測試題、測試使用者抽樣人數、冷啟動 slice 題數不足怎麼辦）。
+**下一步**：討論第 4 站（KG 設計：要用哪些關係、tags 的 leakage、路徑怎麼挑選和設預算）。
 
 ```bash
 pip install -r requirements.txt
@@ -147,7 +153,12 @@ src/crawl/steamspy.py       SteamSpy `all` 頁面（0-based，每頁分開快取
 src/crawl/appdetails.py     商店 appdetails（發售日 + KG 用的 metadata）
 src/data/clean.py           Stage 2 清理規則
 scripts/crawl_full.py       完整爬取：appdetails → 遊戲池 A/B → 評論（data/raw/reviews/）
-scripts/clean.py            Stage 2 → data/processed/interactions.csv.gz + clean_stats.json
+scripts/clean.py            Stage 2 → data/processed/interactions.csv.gz + games.csv + clean_stats.json
+scripts/crawl_coldstart.py  冷啟動遊戲 valid/test 期間的評論（不設上限）
+scripts/crawl_counts.py     history 每季真實評論數（熱門度）
+src/eval/questions.py       Stage 3 出題規則
+scripts/build_questions.py  → data/processed/questions/*.jsonl
+configs/eval.yaml           Stage 3 參數（seed、抽樣人數、negatives）
 src/crawl/reviews.py        評論爬蟲：新/舊兩種 backend、每季上限、可續跑（_state.jsonl）
 src/analysis/pilot_stats.py pilot 統計：使用者重疊、各期間評論數、可用測試使用者數
 scripts/pilot.py            pilot 主程式

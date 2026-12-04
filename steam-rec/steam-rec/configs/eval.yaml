@@ -14,6 +14,9 @@ sets:
   test:       {period: test,  n_users: 2000}   # run ONCE after all design decisions
   coldstart:  {period: test,  n_users: 2000}   # separate set: target = first liked cold-start game
                                                # (uses data/raw/reviews_coldstart, uncapped)
+  coldstart_valid: {period: valid, n_users: 500}  # added 2026-12-04 (Plan P): cold-start tuning set,
+                                               # target = first liked cold-start game in VALID
+                                               # (Silksong / FFT were released in that period)
 
 # ===== Stage 5: LLM ranking (two-stage, decided 2026-12-04 after the single-stage sweep) =====
 # Single-stage (LLM picks 10 of all 50) lost to B5 KG-overlap and showed strong position
@@ -24,3 +27,12 @@ llm:
   n_orders: 3                # random candidate orders per question, aggregated by Borda count
   names_per_path: 3          # KG prompt: history games named per path side; rest "(+N more)"
   k_paths_grid: [3, 5]       # chosen on valid NDCG@10
+
+# ===== Plan P (decided 2026-12-04): KG scorer over content + co_liked_with relations =====
+kg_scorer:
+  train_top_n: 20            # co_liked_with neighbours per game when FITTING content weights (pre-2025 edges)
+  top_n: 2000                # neighbours kept at valid/test time (2000 = all); swept {20,100,all} on valid
+  min_co: 5                  # minimum number of users who liked both games; swept {2,5} on valid
+  co_liked_weight: 64        # weight of the co_liked feature, tuned on valid NDCG@10 over
+                             # {0,2,4,8,16,32,48,64,96,128,256,inf}; content weights stay as fitted
+                             # on history. disliked_co_liked is dropped (weight 0).

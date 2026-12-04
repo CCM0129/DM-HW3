@@ -5,15 +5,19 @@ ceiling. IUserReviewsService/GetAppReviews returns `total_matching` (and
 query_summary.total_positive / total_negative) for the requested date range, so one
 request with num_per_page=1 per (game, quarter) gives the true count.
 
-Only history quarters are fetched, so the popularity signal cannot leak valid/test
-information (it also replaces SteamSpy's lifetime counts for MostPop / long-tail).
+By default only history quarters are fetched, so the popularity signal cannot leak
+valid/test information (it also replaces SteamSpy's lifetime counts for MostPop / long-tail).
+`--eval-periods` fetches the valid/test quarters into data/raw/review_counts_eval.jsonl;
+those counts are used ONLY as evaluation weights (popularity-weighted metrics), never as
+model input.
 Counts include all languages and purchase types (same filters as the crawl).
 
-Usage (from the repo root):  python -m scripts.crawl_counts
-Output: data/raw/review_counts.jsonl, one line per (appid, window), resumable.
+Usage (from the repo root):  python -m scripts.crawl_counts [--eval-periods]
+Output: data/raw/review_counts[_eval].jsonl, one line per (appid, window), resumable.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import logging
 import os
@@ -30,6 +34,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--eval-periods", action="store_true")
+    args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s",
                         handlers=[logging.StreamHandler(),
                                   logging.FileHandler(ROOT / "crawl_counts.log", encoding="utf-8")])
@@ -41,15 +48,20 @@ def main() -> None:
 
     pool = json.loads((ROOT / "data/raw/pool.json").read_text(encoding="utf-8"))
     h_end = to_ts(cfg["split"]["history_end"])
-    windows = [w for w in quarter_windows(cfg["time"]["start"], cfg["time"]["end"]) if w[2] <= h_end]
-    out = ROOT / "data/raw/review_counts.jsonl"
+    allw = quarter_windows(cfg["time"]["start"], cfg["time"]["end"])
+    if args.eval_periods:
+        windows = [w for w in allw if w[1] >= h_end]
+        out = ROOT / "data/raw/review_counts_eval.jsonl"
+    else:
+        windows = [w for w in allw if w[2] <= h_end]
+        out = ROOT / "data/raw/review_counts.jsonl"
     done = set()
     if out.exists():
         with out.open(encoding="utf-8") as f:
             done = {(r["appid"], r["window"]) for r in map(json.loads, f)}
     client = PoliteClient(min_interval=rl["steam_min_interval"], max_retries=rl["max_retries"])
     todo = [(p["appid"], w) for p in pool for w in windows if (p["appid"], w[0]) not in done]
-    log.info("%d history windows %s; %d requests to do", len(windows), [w[0] for w in windows], len(todo))
+    log.info("%d windows %s; %d requests to do", len(windows), [w[0] for w in windows], len(todo))
     t0 = time.time()
     with out.open("a", encoding="utf-8") as f:
         for i, (appid, (label, lo, hi)) in enumerate(todo, 1):

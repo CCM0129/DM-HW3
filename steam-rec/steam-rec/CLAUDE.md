@@ -162,6 +162,32 @@ invalid JSON 全部 0%，少於 10 個合法 id ≤0.4%。診斷（scratchpad �
 - **理由的 grounding**（每題第一個順序，實體字串比對）：理由提到的 KG 實體確實屬於該候選：names 46%、text 74%、KG 74%、kga 74%、texta 76%；提到的是「候選與使用者歷史真正共有」的實體：names 24%、text 32%、texta 41%、**KG 73%**、kga 68% → KG 的價值在「可驗證、個人化的理由」，不在排序。
 - 規格：「Recommender model: any model (CF, GNN, LLM, or hybrid); an LLM is not required」；理由是貢獻時要評估解釋品質（human rating 或 LLM-as-judge）。
 
+## 方案 P（2026-12-04 晚上使用者決定；目標 12/5 前完成所有訓練與 test）
+
+使用者的時程要求：今天或最晚 12/5 完成模型訓練與測試，之後留時間做報告。GPU 功率上限已由使用者設為 320 W（電腦常黑屏／藍屏，見 memory）。
+
+- **主方法 = KG scorer**（`src/rec/kg_scorer.py`、`python -m scripts.train_kg_scorer`）：
+  - KG 新增 `co_liked_with`（遊戲—遊戲，history 好評的 item cosine，min_co=5，保留全部鄰居；`data/processed/kg/co_liked.tsv`，只有遊戲之間的統計，沒有使用者資料）。
+  - 特徵：10 種內容關係各自的共有實體 IDF 加總（只看喜歡的歷史遊戲）、co_liked cosine 加總、不喜歡遊戲的內容重疊。
+  - 權重：內容權重用 history 內部的時間切分學（profile < 2025-01-01、答案 = [2025-01-01, 2025-07-01) 第一個好評，20,000 題，logistic regression，co_liked 邊只用 2025 前的資料）；co_liked 權重 = 64，在 valid NDCG@10 上從 {0…256, ∞} 選。其他設定（top_n {20,100,全部}、min_co {2,5}）也在 valid 上選。
+  - **冷啟動處理（bug fix，要在論文揭露）**：第一版在冷啟動 test 集上比自己的「只用內容」消融差很多（0.255 vs 0.407）——沒有 co_liked 邊的遊戲分數尺度太小，全被壓到最後。這是在 test 上發現的，所以：(1) 新增 `coldstart_valid` 題組（valid 期間第一個喜歡的冷啟動遊戲，500 題；Silksong / FFT 在 valid 期間發售），(2) 試過線性迴歸補值（太小）、分位數校正（大多變 0）、γ 放大（會「把冷啟動遊戲推到最前面」鑽題組的漏洞，不採用），(3) 採用**無參數**的放置法：沒有邊的遊戲依「內容分數在本題的百分位」取暖遊戲完整分數的同一分位；暖遊戲順序完全不變。修正前的版本保留為 `kgscore_nocold`。
+- **LLM 的角色**：只寫推薦理由（`src/rec/explain.py`、`scripts/run_explain.py`），比較 KG 路徑 / 對齊長度的 metadata 文字 / 只有名稱三種輸入的理由品質（test、cold-start 各 500 題）。
+- **實驗 2（「知識放進 prompt」）**：兩階段 LLM 重排（names、kga:3、texta:3，B5 前 20 名）照原設計凍結，test 與 cold-start 各跑一次。
+- **Baselines**：B1 MostPop（真實 history 好評數）、B2 BPR-MF（三輪 grid，記錄在 `runs/bpr_tuning_round*.json`）、B2b ItemKNN（item cosine，無門檻）、B5 KG-overlap。`python -m scripts.run_baselines`。
+- **熱門度加權評估**：`scripts/crawl_counts.py --eval-periods` 抓 valid/test 每季真實評論數（`data/raw/review_counts_eval.jsonl`），只拿來當評估權重。
+- 報表：`python -m scripts.report` → `data/processed/report/tables.md`。
+
+| HR@10 / NDCG@10 | valid | coldstart_valid | test | coldstart (test) |
+|---|---|---|---|---|
+| B1 MostPop | 0.130 / 0.053 | 0 / 0 | 0.133 / 0.055 | 0 / 0 |
+| B2 BPR-MF（round 2） | 0.492 / 0.275 | 0 / 0 | 0.469 / 0.259 | 0 / 0 |
+| B2b ItemKNN | 0.536 / 0.300 | 0.002 / 0.001 | 0.502 / 0.281 | 0.003 / 0.001 |
+| B5 KG-overlap | 0.424 / 0.236 | 0.356 / 0.197 | 0.400 / 0.217 | 0.349 / 0.179 |
+| **Ours KG scorer** | **0.550 / 0.321** | 0.474 / 0.237 | **0.501 / 0.286** | **0.407 / 0.194** |
+| 消融：只用內容 | 0.452 / 0.252 | 0.484 / 0.257 | 0.427 / 0.232 | 0.407 / 0.208 |
+| 消融：只用 co_liked | 0.478 / 0.282 | 0.064 / 0.022 | 0.454 / 0.265 | 0.076 / 0.028 |
+| 修正前（nocold） | 0.558 / 0.325 | 0.268 / 0.119 | 0.506 / 0.290 | 0.255 / 0.102 |
+
 ## 目前進度
 
 | 站 | 內容 | 狀態 |
@@ -170,8 +196,8 @@ invalid JSON 全部 0%，少於 10 個合法 id ≤0.4%。診斷（scratchpad �
 | 2 | 清理與互動定義 | **完成**：`data/processed/{interactions.csv.gz, games.csv, clean_stats.json}` |
 | 3 | 切分與測試題 | **完成**：`data/processed/questions/{valid,test,coldstart}.jsonl`；真實評論數（`crawl_counts`）完成，14,110 筆 |
 | 4 | KG 設計 | **已決定**，見上面的「KG 設計」 |
-| 5 | 模型輸入 | kga 也沒進步 → 回頭審視完成（見上），等使用者決定修正方案 |
-| 6 | Baselines 實作 | 待討論 |
+| 5 | 模型輸入 | 改成方案 P（見「方案 P」）：KG scorer 排序 + LLM 寫理由；實驗 2 的 LLM 重排凍結 |
+| 6 | Baselines 實作 | **完成**：MostPop、BPR-MF、ItemKNN、B5（BPR round 3 在跑） |
 | 7 | 評估與分析（指標、bootstrap、slices、≥3 cases、成本、理由的 faithfulness） | 待討論 |
 | 8 | UI（Streamlit） | 待討論 |
 | 9 | 論文與簡報 | 待討論 |
@@ -198,7 +224,7 @@ invalid JSON 全部 0%，少於 10 個合法 id ≤0.4%。診斷（scratchpad �
 - **測試題（2026-12-04 產生）**：valid 500 題（可用使用者 27,751 人）、test 2,000 題（23,005 人，答案涵蓋 904 款遊戲）、冷啟動 2,000 題（3,739 人；答案：Mewgenics 1,431、Silksong 510、FFT 59）。冷啟動結果實際上幾乎只由 2 款遊戲決定，報告時要**分遊戲列出**，並在 Limitations 說明。
 - 注意：每季上限 215 則，所以 `n_history` 是「爬到的數量」，最高約 2,150，不是真實熱門度。
 
-**下一步**：使用者決定回頭審視後的修正方案（協同邊、關係權重、KG 打分＋LLM 解釋、熱門度加權評估）；接著第 6 站。
+**下一步**：等實驗 2 的 test/cold-start 跑完 → `scripts.run_explain`（test、coldstart 各 500 題）→ 理由 grounding + LLM-as-judge → `scripts.report` → 第 7 站分析、第 8 站 UI、第 9 站論文。
 
 ```bash
 pip install -r requirements.txt

@@ -1,0 +1,97 @@
+{
+  "features": [
+    "developed_by",
+    "published_by",
+    "has_genre",
+    "has_mode",
+    "has_tag",
+    "in_series",
+    "in_franchise",
+    "has_fine_genre",
+    "composed_by",
+    "created_by",
+    "co_liked",
+    "disliked_content",
+    "disliked_co_liked"
+  ],
+  "weights": {
+    "developed_by": 0.03354650710560723,
+    "published_by": 0.07412448709288347,
+    "has_genre": 0.025979654575765825,
+    "has_mode": -0.0270817089408959,
+    "has_tag": 0.08134887220331985,
+    "in_series": -0.02475725356382433,
+    "in_franchise": 0.029319029745064652,
+    "has_fine_genre": 0.023253526352880267,
+    "composed_by": -0.03711865502772141,
+    "created_by": 0.00028178647993375963,
+    "co_liked": 64.0,
+    "disliked_content": 0.014787706927131331,
+    "disliked_co_liked": 0.0
+  },
+  "fitted_on_history": {
+    "developed_by": 0.03354650710560723,
+    "published_by": 0.07412448709288347,
+    "has_genre": 0.025979654575765825,
+    "has_mode": -0.0270817089408959,
+    "has_tag": 0.08134887220331985,
+    "in_series": -0.02475725356382433,
+    "in_franchise": 0.029319029745064652,
+    "has_fine_genre": 0.023253526352880267,
+    "composed_by": -0.03711865502772141,
+    "created_by": 0.00028178647993375963,
+    "co_liked": 8.451669616839993,
+    "disliked_content": 0.014787706927131331,
+    "disliked_co_liked": 0.8155721720839342
+  },
+  "intercept": -4.415410725371429,
+  "config": {
+    "train_top_n": 20,
+    "top_n": 2000,
+    "min_co": 5,
+    "co_liked_weight": 64,
+    "cut": "2025-01-01",
+    "n_train_users": 20000
+  },
+  "report": {
+    "train_questions": 20000,
+    "train_in_sample_fitted": {
+      "HR@10": 0.4483,
+      "NDCG@10": 0.2547
+    },
+    "valid": {
+      "kg_scorer_full": {
+        "HR@10": 0.55,
+        "NDCG@10": 0.3207
+      },
+      "kg_scorer_full_no_cold_placement": {
+        "HR@10": 0.558,
+        "NDCG@10": 0.3246
+      },
+      "kg_scorer_content_only": {
+        "HR@10": 0.452,
+        "NDCG@10": 0.2523
+      },
+      "co_liked_only": {
+        "HR@10": 0.478,
+        "NDCG@10": 0.2824
+      }
+    },
+    "coldstart_valid": {
+      "kg_scorer_full": {
+        "HR@10": 0.474,
+        "NDCG@10": 0.2368
+      },
+      "kg_scorer_full_no_cold_placement": {
+        "HR@10": 0.268,
+        "NDCG@10": 0.1185
+      },
+      "kg_scorer_content_only": {
+        "HR@10": 0.484,
+        "NDCG@10": 0.2573
+      }
+    },
+    "n_co_liked_edges": 55444,
+    "games_with_co_liked": 1300
+  }
+}

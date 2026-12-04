@@ -6,6 +6,7 @@ Outputs: data/processed/questions/{valid,test,coldstart}.jsonl + questions_stats
 """
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -35,6 +36,9 @@ def load_coldstart_reviews(cold_ids: set[int], split: dict) -> pd.DataFrame:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", nargs="*", help="build only these sets (others untouched)")
+    args = ap.parse_args()
     crawl_cfg = yaml.safe_load(open(ROOT / "configs/crawl.yaml", encoding="utf-8"))
     cfg = yaml.safe_load(open(ROOT / "configs/eval.yaml", encoding="utf-8"))
     inter = pd.read_csv(PROC / "interactions.csv.gz",
@@ -51,9 +55,15 @@ def main() -> None:
     out_dir = PROC / "questions"
     out_dir.mkdir(parents=True, exist_ok=True)
     stats = {"n_eligible_users": len(elig)}
+    if args.only:
+        old = out_dir / "questions_stats.json"
+        if old.exists():
+            stats = {**json.loads(old.read_text()), **stats}
     for name, sc in cfg["sets"].items():
+        if args.only and name not in args.only:
+            continue
         rng = np.random.default_rng([cfg["seed"], SET_INDEX[name]])
-        if name == "coldstart":
+        if name.startswith("coldstart"):
             src = all_inter[all_inter["appid"].isin(cold_ids)]
         else:
             src = inter

@@ -4,6 +4,7 @@
 #   hf download Qwen/Qwen3-8B-FP8
 vllm
 pandas
+scipy
 pyyaml
 requests
 huggingface_hub[cli]

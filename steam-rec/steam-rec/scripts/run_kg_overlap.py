@@ -18,7 +18,7 @@ PROC = ROOT / "data/processed"
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", default="valid", choices=["valid", "test", "coldstart"])
+    ap.add_argument("--set", default="valid", choices=["valid", "test", "coldstart", "coldstart_valid"])
     args = ap.parse_args()
     kg = KGIndex(PROC / "kg")
     qs = [json.loads(l) for l in (PROC / "questions" / f"{args.set}.jsonl").open(encoding="utf-8")]

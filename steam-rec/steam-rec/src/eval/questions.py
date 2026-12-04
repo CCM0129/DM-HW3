@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
-SET_INDEX = {"valid": 0, "test": 1, "coldstart": 2}
+SET_INDEX = {"valid": 0, "test": 1, "coldstart": 2, "coldstart_valid": 3}
 
 
 def eligible_users(inter: pd.DataFrame, min_history: int) -> set[str]:

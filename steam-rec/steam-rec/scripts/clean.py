@@ -28,11 +28,12 @@ def main() -> None:
     cfg = yaml.safe_load(open(args.config, encoding="utf-8"))
     pool = json.loads(Path(args.pool).read_text(encoding="utf-8"))
     raw = load_raw(Path(args.reviews), {p["appid"] for p in pool})
-    df, stats = clean(raw, pool, cfg["split"])
+    df, games, stats = clean(raw, pool, cfg["split"], cfg["slices"]["cold_start_max_history"])
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     df.to_csv(out / "interactions.csv.gz", index=False)
+    games.to_csv(out / "games.csv", index=False)
     (out / "clean_stats.json").write_text(json.dumps(stats, indent=2), encoding="utf-8")
     print(json.dumps(stats, indent=2))
 

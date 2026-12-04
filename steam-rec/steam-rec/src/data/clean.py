@@ -11,7 +11,10 @@ Rules
    (shown to the LLM as "disliked").
 5. No item k-core: low-interaction games ARE the cold-start / long-tail slices.
    No playtime filter (only its distribution is reported).
-6. User eligibility (a question for period P in {valid, test}):
+6. Cold-start games are defined by data, not by the store release date
+   (early-access titles such as Hades II have a 2025 "release" but plenty of history
+   reviews): cold_start = (# clean history interactions <= cold_start_max_history).
+7. User eligibility (a question for period P in {valid, test}):
    >= 2 reviews (liked or disliked) in history AND >= 1 liked review in P.
    (2 history + 1 target = the ">= 3 reviews" threshold; counted on history only,
    so no future information decides who is in the study.)
@@ -51,7 +54,8 @@ def assign_period(ts: pd.Series, split: dict) -> pd.Series:
                   labels=["history", "valid", "test"]).astype(str)
 
 
-def clean(raw: pd.DataFrame, pool: list[dict], split: dict) -> tuple[pd.DataFrame, dict]:
+def clean(raw: pd.DataFrame, pool: list[dict], split: dict,
+          cold_start_max_history: int = 0) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     stats: dict = {"raw_reviews": int(len(raw))}
     df = raw.drop_duplicates("recommendationid")
     stats["after_dedup"] = int(len(df))
@@ -82,7 +86,38 @@ def clean(raw: pd.DataFrame, pool: list[dict], split: dict) -> tuple[pd.DataFram
     stats["playtime_at_review_hours_quantiles"] = {
         f"p{int(q * 100)}": round(float(pt.quantile(q)), 1) for q in [0.1, 0.25, 0.5, 0.75, 0.9]}
     stats["eligible_users"] = eligible_users(out)
-    return out, stats
+
+    games = game_table(out, pool, cold_start_max_history)
+    stats["cold_start_max_history"] = cold_start_max_history
+    stats["n_cold_start_games"] = int(games["cold_start"].sum())
+    stats["cold_start_by_release_pool"] = (
+        games.groupby("pool")["cold_start"].agg(["sum", "count"]).astype(int).to_dict("index"))
+    stats["targets_by_cold_start"] = target_counts(out, games)
+    return out, games, stats
+
+
+def game_table(df: pd.DataFrame, pool: list[dict], cold_start_max_history: int) -> pd.DataFrame:
+    """Per-game counts. Popularity / cold-start use the HISTORY period only (no leakage)."""
+    g = pd.DataFrame(pool)[["appid", "name", "pool", "release_date"]]
+    hist = df[df["period"] == "history"].groupby("appid").size().rename("n_history")
+    for p in ["valid", "test"]:
+        g[f"n_{p}"] = g["appid"].map(df[df["period"] == p].groupby("appid").size()).fillna(0).astype(int)
+    g["n_history"] = g["appid"].map(hist).fillna(0).astype(int)
+    g["cold_start"] = g["n_history"] <= cold_start_max_history
+    return g.sort_values("n_history", ascending=False).reset_index(drop=True)
+
+
+def target_counts(df: pd.DataFrame, games: pd.DataFrame) -> dict:
+    """For eligible users: is their FIRST liked game in the period a cold-start game?"""
+    hist_n = df[df["period"] == "history"].groupby("author_steamid").size()
+    has_hist = set(hist_n[hist_n >= 2].index)
+    cold = set(games.loc[games["cold_start"], "appid"])
+    res = {}
+    for p in ["valid", "test"]:
+        liked = df[(df["period"] == p) & (df["label"] == 1) & df["author_steamid"].isin(has_hist)]
+        first = liked.groupby("author_steamid").first()   # df is sorted by user, time
+        res[p] = {"users": int(len(first)), "cold_start_target": int(first["appid"].isin(cold).sum())}
+    return res
 
 
 def eligible_users(df: pd.DataFrame) -> dict:

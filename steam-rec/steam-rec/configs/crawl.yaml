@@ -20,6 +20,10 @@ reviews:
   purchase_type: all         # filter received_for_free / refunded later, in cleaning
   old_backend_max_pages: 300 # safety cap for the old endpoint (no server-side date filter)
 
+slices:
+  cold_start_max_history: 0  # cold-start game = <= this many clean history interactions
+                             # (data-defined; store release date is unreliable for early access)
+
 pool:
   steamspy_pages: 3          # SteamSpy `all` pages (1,000 apps each, sorted by owners)
   main_pool_min_reviews: 200 # (A) SteamSpy `all` apps with positive+negative >= this

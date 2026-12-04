@@ -52,7 +52,7 @@
 - **Metadata**：`store.steampowered.com/api/appdetails`（約 200 次 / 5 分鐘）＋ SteamSpy `appdetails`（tags，每秒 1 次）。
 - **遊戲池**（2026-12-03 pilot 後修正）：SteamSpy `all` 實際只回傳 2,369 款（page 從 0 開始，第 3 頁只有 370 款），而且後段並非依 owners 排序。改為**依 SteamSpy 評論數（positive+negative）排序，取 ≥200 則**（1,486 款），再用 `appdetails` 的發售日切分：
   - (A) 發售日 < 2025-07-01
-  - (B) 2025-07-01 ≤ 發售日 < 2026-07-01 → 冷啟動 slice
+  - (B) 2025-07-01 ≤ 發售日 < 2026-07-01（**不等於冷啟動**：26 款裡有 23 款 2025-07 前就以搶先體驗上架，history 期間已經有評論）
   - 2026-07 之後才發售、`type != game`、發售日無法解析 → 排除（理由記在 `data/raw/pool_summary.json`）
   - Limitation：SteamSpy 評論數是現在的累計數（包含測試期之後），用它選遊戲池有輕微的未來資訊，論文要寫。
 - **時間範圍**：評論抓 2023-01-01 到 2026-06-30（UTC）。
@@ -78,8 +78,8 @@
 
 | 站 | 內容 | 狀態 |
 |---|---|---|
-| 1 | 資料蒐集（遊戲池、時間、爬取參數、pilot） | pilot 完成（`pilot_stats.md`）；**完整爬取 2026-12-03 晚上開始**（`python -m scripts.crawl_full`，可續跑，log 在 `crawl_full.log`） |
-| 2 | 清理與互動定義 | **已決定、程式已寫**（`src/data/clean.py`、`python -m scripts.clean`），等完整爬取結束後執行 |
+| 1 | 資料蒐集 | **完成**（2026-12-04 06:15）：1,411 款（A 1,385 / B 26），347 萬則評論，51,256 個請求 0 次 429 |
+| 2 | 清理與互動定義 | **完成**：`data/processed/{interactions.csv.gz, games.csv, clean_stats.json}` |
 | 3 | 切分與測試題（時間切點、候選集、negative 抽樣方式） | 待討論 |
 | 4 | KG 設計（schema、來源、leakage） | 待討論 |
 | 5 | 模型輸入（路徑檢索、prompt、token 預算） | 待討論 |
@@ -99,9 +99,17 @@
 2. 剔除 `received_for_free` 和 `refunded` 的評論（pilot 中約 2.4%）。
 3. 使用者資格：history 期間評論數 ≥2（好評負評都算），而且在 valid/test 期間有 ≥1 則好評（= 「≥3 則」；只看 history 計數，避免用到未來資訊）。
 4. 不對遊戲做 k-core（互動少的遊戲正是冷啟動和長尾 slice）。只對使用者設門檻。
-5. 不做遊玩時數過濾，只在報告中列出分布（pilot：中位數 15 小時，p10 為 2.7 小時）。
+5. 不做遊玩時數過濾，只在報告中列出分布（完整資料：中位數 13.8 小時，p10 為 2.4 小時）。
+6. **冷啟動用資料定義**（2026-12-04 使用者決定）：遊戲在清理後的 history 互動數 ≤ `slices.cold_start_max_history`（預設 0），**不看**商店發售日。熱門度、長尾也一律只用 history 計算。
 
-**下一步**：完整爬取完成後執行 `python -m scripts.clean`，再拿 `data/processed/clean_stats.json` 的數字討論第 3 站（切分與測試題、測試使用者要抽多少人）。
+## 清理後的數字（2026-12-04）
+
+- 3,372,049 則評論（history 239 萬 / valid 49 萬 / test 49 萬），2,587,954 位使用者，好評率 86.9%；剔除 free 84,402 則、refunded 15,474 則。
+- 符合資格的使用者：history ≥2 有 272,406 人；valid 27,751 人、test 23,005 人 → 遠多於 LLM 跑得完的量，Stage 3 要抽樣。
+- 冷啟動（history = 0）只有 4 款：Silksong、FF Tactics Ivalice Chronicles、Mewgenics（只在 test 期有評論）、Captain Spirit（幾乎沒有評論）。第一個好評是冷啟動遊戲的測試題：valid 59 題、test 60 題 → **統計力不足，Stage 3 要決定怎麼處理**。
+- 注意：每季上限 215 則，所以 `n_history` 是「爬到的數量」，最高約 2,150，不是真實熱門度。
+
+**下一步**：討論第 3 站（切分與測試題、測試使用者抽樣人數、冷啟動 slice 題數不足怎麼辦）。
 
 ```bash
 pip install -r requirements.txt

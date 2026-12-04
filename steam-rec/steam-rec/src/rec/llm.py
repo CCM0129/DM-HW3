@@ -5,24 +5,27 @@ import json
 import re
 import time
 
-OUTPUT_SCHEMA = {
-    "type": "array", "minItems": 10, "maxItems": 10,
-    "items": {"type": "object",
-              "properties": {"id": {"type": "integer", "minimum": 1, "maximum": 50},
-                             "reason": {"type": "string", "maxLength": 200}},
-              "required": ["id", "reason"], "additionalProperties": False},
-}
+def output_schema(n_cands: int) -> dict:
+    """Exactly 10 {"id": candidate number 1..n_cands, "reason": short text}."""
+    return {
+        "type": "array", "minItems": 10, "maxItems": 10,
+        "items": {"type": "object",
+                  "properties": {"id": {"type": "integer", "minimum": 1, "maximum": n_cands},
+                                 "reason": {"type": "string", "maxLength": 200}},
+                  "required": ["id", "reason"], "additionalProperties": False},
+    }
 
 
-def _sampling_params(max_tokens: int, seed: int):
+def _sampling_params(max_tokens: int, seed: int, n_cands: int):
     from vllm import SamplingParams
     kw = dict(temperature=0.0, max_tokens=max_tokens, seed=seed)
+    schema = output_schema(n_cands)
     try:                                              # vLLM >= 0.10.2
         from vllm.sampling_params import StructuredOutputsParams
-        return SamplingParams(structured_outputs=StructuredOutputsParams(json=OUTPUT_SCHEMA), **kw)
+        return SamplingParams(structured_outputs=StructuredOutputsParams(json=schema), **kw)
     except ImportError:                               # older vLLM
         from vllm.sampling_params import GuidedDecodingParams
-        return SamplingParams(guided_decoding=GuidedDecodingParams(json=OUTPUT_SCHEMA), **kw)
+        return SamplingParams(guided_decoding=GuidedDecodingParams(json=schema), **kw)
 
 
 class LLMRanker:
@@ -42,19 +45,20 @@ class LLMRanker:
             [{"role": "system", "content": system}, {"role": "user", "content": user}],
             tokenize=False, add_generation_prompt=True, enable_thinking=False)
 
-    def rank(self, system: str, prompts: list[str], max_tokens: int = 1024) -> list[dict]:
+    def rank(self, system: str, prompts: list[str], n_cands: int,
+             max_tokens: int = 1024) -> tuple[list[dict], float]:
+        """One batched vLLM call over all prompts. Returns (outputs, wall-clock seconds)."""
         texts = [self.chat_text(system, p) for p in prompts]
         t0 = time.time()
-        outs = self.llm.generate(texts, _sampling_params(max_tokens, self.seed))
-        sec = (time.time() - t0) / max(len(texts), 1)
+        outs = self.llm.generate(texts, _sampling_params(max_tokens, self.seed, n_cands))
+        sec = time.time() - t0
         res = []
         for o in outs:
             raw = o.outputs[0].text
             res.append({"raw": raw, "items": parse_items(raw),
                         "prompt_tokens": len(o.prompt_token_ids),
-                        "output_tokens": len(o.outputs[0].token_ids),
-                        "sec_per_user_batched": round(sec, 3)})
-        return res
+                        "output_tokens": len(o.outputs[0].token_ids)})
+        return res, sec
 
 
 def parse_items(raw: str) -> list[dict] | None:

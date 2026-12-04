@@ -10,7 +10,11 @@ block differs:
               chosen per question so the prompt length matches the KG prompt (±500 tokens)
   kg   (Ours) for each candidate, its top-K 2-hop paths to the user's history
               (history game -> shared entity <- candidate), ranked by entity IDF;
-              disliked history games are included and labeled
+              disliked history games are included and labeled; at most
+              `names_per_path` history games are named per side (liked / disliked),
+              the rest as "(+N more)" (keeps B4 length-matchable at K=5)
+  kga  (Ours, final variant) kg + an "about:" line per candidate with its own top-K
+              attributes (not already in its paths); B4 is then length-matched to kga
 
 Output: JSON list of 10 {"id": candidate number, "reason": str}.
 """
@@ -38,8 +42,8 @@ def _history_block(q: dict, kg: KGIndex) -> str:
     return "\n".join(lines)
 
 
-def _describe(appid: int, kg: KGIndex, n_facts: int) -> str:
-    facts = kg.ranked_facts(appid)[:n_facts]
+def _describe(appid: int, kg: KGIndex, n_facts: int, exclude: set[str] = frozenset()) -> str:
+    facts = [f for f in kg.ranked_facts(appid) if f[0] not in exclude][:n_facts]
     by_rel: dict[str, list[str]] = {}
     for _, rel, lab in facts:
         by_rel.setdefault(REL_NAME[rel], []).append(lab)
@@ -51,21 +55,39 @@ def prompt_names(q: dict, kg: KGIndex) -> str:
     return "\n\n".join([_history_block(q, kg), "[Candidates]\n" + "\n".join(cands), TASK])
 
 
-def prompt_kg(q: dict, kg: KGIndex, k_paths: int) -> str:
+def _name_list(names: list[str], cap: int | None) -> str:
+    if not cap or len(names) <= cap:
+        return ", ".join(names)
+    return ", ".join(names[:cap]) + f" (+{len(names) - cap} more)"
+
+
+def prompt_kg(q: dict, kg: KGIndex, k_paths: int, names_per_path: int | None = None,
+              n_attr: int = 0) -> str:
+    """n_attr > 0 (variant "kga"): each candidate also gets an "about:" line with its own
+    top-n_attr attributes by IDF, excluding entities already shown in its paths."""
     hist = [{"appid": h["appid"], "liked": h["liked"]} for h in q["history"]]
-    lines = ["[Candidates] Each indented line is a knowledge-graph path: "
+    head = "[Candidates] "
+    if n_attr:
+        head += "\"about:\" lists the candidate's own most distinctive attributes. Each other "
+    else:
+        head += "Each "
+    lines = [head + "indented line is a knowledge-graph path: "
              "<relation>: <entity> <- games in the user's history that share it."]
     for i, a in enumerate(q["candidates"], 1):
         lines.append(f"#{i} {kg.name(a)}")
         paths = kg.shared_paths(a, hist)[:k_paths]
+        if n_attr:
+            about = _describe(a, kg, n_attr, exclude={p["entity"] for p in paths})
+            if about:
+                lines.append(f"   about: {about}")
         if not paths:
             lines.append("   (no connection to the user's history)")
         for p in paths:
             src = []
             if p["liked"]:
-                src.append("liked: " + ", ".join(p["liked"]))
+                src.append("liked: " + _name_list(p["liked"], names_per_path))
             if p["disliked"]:
-                src.append("disliked: " + ", ".join(p["disliked"]))
+                src.append("disliked: " + _name_list(p["disliked"], names_per_path))
             lines.append(f"   {REL_NAME[p['relation']]}: {p['label']} <- {'; '.join(src)}")
     return "\n\n".join([_history_block(q, kg), "\n".join(lines), TASK])
 

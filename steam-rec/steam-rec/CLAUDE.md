@@ -110,15 +110,67 @@
 - **B5（KG-overlap，不用 LLM，使用者同意新增）**：候選遊戲和使用者喜歡的遊戲共用節點的 IDF 總和。用來回答「LLM 讀 KG 有沒有比單純用 KG 打分更好」。valid：HR@10 0.424 [0.380, 0.464]（隨機是 0.200）。
 - **LLM**：Qwen/Qwen3-8B-FP8，vLLM，thinking 關閉，temperature 0，seed 42，max_model_len 16384。環境：conda `steamrec`（Python 3.12），見 `requirements-llm.txt`。
 
+### Valid sweep 結果（2026-12-04，500 題，50 選 10 單階段；`data/processed/runs/valid_*`）
+
+| 方法 | HR@10 [95% CI] | NDCG@10 | MRR | prompt tokens | 秒/人 |
+|---|---|---|---|---|---|
+| 隨機 | 0.200 | | | | |
+| B3 names | 0.268 [0.228, 0.308] | 0.135 | 0.123 | 587 | 0.21 |
+| B4 text（對齊 K=3） | **0.344** [0.300, 0.386] | 0.176 | 0.151 | 3,029 | 0.90 |
+| B4 text（對齊 K=5 / 8） | 0.322 / 0.304 | 0.164 / 0.154 | | 4,358 / 4,756 | 1.2 |
+| KG K=3 / 5 / 8 | 0.278 / **0.300** / 0.284 | 0.137 / 0.149 / 0.139 | 0.12–0.13 | 3,032 / 4,545 / 6,230 | 0.7 / 1.1 / 2.2 |
+| B5 KG-overlap（無 LLM） | **0.424** [0.380, 0.464] | 0.236 | 0.206 | — | ~0 |
+
+invalid JSON 全部 0%，少於 10 個合法 id ≤0.4%。診斷（scratchpad 腳本，Stage 7 要搬進 `src/analysis/`）：
+- **資訊不是瓶頸**：只用 KG prompt 裡看得到的 top-5 路徑做 IDF 加總，HR@10 就有 0.416 → LLM 沒有整合好路徑證據。
+- **位置偏誤**：KG K=5 答案在候選 #1–10 時 HR 0.15、#11–20 時 0.41；B4 答案在 #41–50 時 0.14。不同方法的偏誤型態不同，會干擾比較。
+- **熱門偏誤**：LLM 選的遊戲在題內熱門度百分位 0.56–0.58，答案是 0.49。
+- **長度對齊**：B4 只有 K=3 能 100% 在 ±500 內；K=5 83.8%、K=8 38%（KG prompt 每條路徑都重複列歷史遊戲名稱，B4 列出全部屬性仍比較短）。
+- **融合沒用**：B5 + LLM 的 RRF 最好 0.430（≈ B5）。B5 HR@20 = 0.624；模擬「LLM 在 B5 前 20 名內的偏好優先」得 0.42–0.44。
+- 這組單階段結果保留在論文當作實驗 1（「8B LLM 從 50 個候選中挑選，輸給簡單的 KG 打分」＋位置偏誤診斷）。重現：`--shortlist 0 --orders 1 --names-per-path 0`。
+
+### 兩階段重排（2026-12-04 使用者照建議決定；設定在 `configs/eval.yaml` 的 `llm`，程式 `src/rec/rerank.py`）
+
+1. **第一階段**：B5 對 50 個候選打分，取前 20 名（valid 上 B5 HR@20 = 0.624）。三種 LLM 方法（B3/B4/KG）重排**同一份**前 20 名，所以三者都間接用到 KG；比較的問題變成「同一份候選短名單下，KG 輸入能不能幫 LLM 排得更好」，B5 本身也是 baseline。
+2. **位置偏誤**：每題用 3 種隨機順序（seed 由 qid 決定，三種方法共用）各問一次，每次前 10 名給 Borda 分數（第 1 名 10 分 … 第 10 名 1 分），加總後排序；同分依 B5 順序。最終排序 = 重排後的 20 名 + 其餘 30 名依 B5 順序。
+3. **長度對齊**：KG 每條路徑每一側（liked / disliked）最多列 3 款歷史遊戲，其餘寫 `(+N more)`。離線檢查：前 20 名下 B4 在 K=3 時 100%、K=5 時 99.5% 在 ±500 tokens 內。K 從 {3, 5} 以 valid NDCG@10 選。
+4. 執行：`python -m scripts.run_llm --set valid --runs names kg:3 kg:5 text:3 text:5`（模型只載入一次），輸出 `data/processed/runs/valid_rr20x3_*`。
+
+**兩階段 valid 結果（2026-12-04 19:42；第一次在 18:52 因 WSL 虛擬機被關掉而中斷，用 `--skip-existing` 重跑）**
+
+| 方法 | HR@10 [95% CI] | NDCG@10 | MRR | prompt tokens/次 | 秒/人（3 次） | 單次呼叫 HR@10 |
+|---|---|---|---|---|---|---|
+| B5 前 20 名本身的順序 | **0.424** [0.380, 0.464] | **0.236** | 0.206 | — | ~0 | — |
+| B3 names | 0.388 [0.344, 0.430] | 0.196 | 0.167 | 314 | 0.39 | 0.346 |
+| B4 text（對齊 K=3 / 5） | 0.422 / 0.412 | 0.224 / 0.216 | 0.191 / 0.184 | 1,302 / 1,954 | 0.92 / 1.33 | 0.380 / 0.395 |
+| KG K=3 / 5 | 0.348 / 0.372 | 0.171 / 0.183 | 0.149 / 0.156 | 1,301 / 1,977 | 0.88 / 1.31 | 0.327 / 0.326 |
+
+- 前 20 名的召回率 0.624；在前 20 名裡隨機挑 10 個的 HR@10 = 0.312。KG prompt 每次呼叫只有 0.327，幾乎等於隨機；names 0.346、text 0.38–0.40 有用到 LLM 自己的知識。
+- 長度對齊：K=3 100%、K=5 99%（平均差 37 tokens，最大 722）。invalid JSON 0%。
+- 兩階段讓所有 LLM 方法都進步（names 0.268→0.388、text 0.344→0.422、KG 0.300→0.372），但沒有一個超過 B5。
+- 倒序列出候選（例如 #18, 19, 17, 15…）只佔 KG 呼叫的 2.7%，不是主因；KG 的第 1 名平均在第 12 個位置（其他方法 9–10），有輕微的近因偏誤。
+- 離線融合（Borda + λ×B5 分數）：text 最好 0.456 / NDCG 0.244（λ=2），KG 最好 0.424，都在 B5 的 CI 內。
+- 三種設定（單階段、兩階段、融合）結論一致：**KG 路徑放進 prompt < metadata 文字放進 prompt；B5（KG 直接打分）最強。**
+
+**最後一版 KG prompt（kga：路徑＋候選自身屬性，使用者 2026-12-04 決定「再改一次，沒進步就回頭審視前幾站」）**
+- kga K=3：HR@10 0.364 [0.322, 0.404]、NDCG 0.188；對齊的 B4（texta K=3）：0.428 [0.386, 0.470]、NDCG 0.227。成對比較 kga 獨中 31 題、B4 獨中 63 題。K=5 時 B4 屬性用完、只有 80% 能對齊 ±500 → 只跑 K=3。**沒有進步。**
+
+### 回頭審視（2026-12-04，離線分析，scratchpad 腳本）
+- **關係消融（B5，valid）**：只用 tag = 0.424（等於全部）；拿掉 tag → 0.330；拿掉 mode → 0.452、拿掉 genre → 0.436（反而變好）；series/franchise/composer/creator 影響 ≈ 0。IDF 把罕見但和喜好無關的實體（publisher、developer、Wikidata 怪類別如 "Christmas video game"）排在前面。
+- **共現 CF（只用 history 好評，item cosine）**：HR@10 0.536、NDCG 0.300，遠高於 B5；兩者互補（HR@20：B5 0.624、CF 0.760、任一命中 0.864）。B2 在主測試集上很可能是最強的。
+- **評估分布**：每季上限讓答案在遊戲間接近均勻 → 熱門先驗被懲罰。用真實熱門度重新加權（代理權重，有效樣本只有 51）：B5 0.367、CF 0.463、兩階段 names 0.460、text 0.473、KG 0.419 → LLM 方法反超 B5。
+- **理由的 grounding**（每題第一個順序，實體字串比對）：理由提到的 KG 實體確實屬於該候選：names 46%、text 74%、KG 74%、kga 74%、texta 76%；提到的是「候選與使用者歷史真正共有」的實體：names 24%、text 32%、texta 41%、**KG 73%**、kga 68% → KG 的價值在「可驗證、個人化的理由」，不在排序。
+- 規格：「Recommender model: any model (CF, GNN, LLM, or hybrid); an LLM is not required」；理由是貢獻時要評估解釋品質（human rating 或 LLM-as-judge）。
+
 ## 目前進度
 
 | 站 | 內容 | 狀態 |
 |---|---|---|
 | 1 | 資料蒐集 | **完成**（2026-12-04 06:15）：1,411 款（A 1,385 / B 26），347 萬則評論，51,256 個請求 0 次 429 |
 | 2 | 清理與互動定義 | **完成**：`data/processed/{interactions.csv.gz, games.csv, clean_stats.json}` |
-| 3 | 切分與測試題 | **完成**：`data/processed/questions/{valid,test,coldstart}.jsonl`；真實評論數（`crawl_counts`）在背景抓取中，約 2.5 小時 |
+| 3 | 切分與測試題 | **完成**：`data/processed/questions/{valid,test,coldstart}.jsonl`；真實評論數（`crawl_counts`）完成，14,110 筆 |
 | 4 | KG 設計 | **已決定**，見上面的「KG 設計」 |
-| 5 | 模型輸入 | **已決定、程式已寫**；等環境建好後在 valid 集上選 K |
+| 5 | 模型輸入 | kga 也沒進步 → 回頭審視完成（見上），等使用者決定修正方案 |
 | 6 | Baselines 實作 | 待討論 |
 | 7 | 評估與分析（指標、bootstrap、slices、≥3 cases、成本、理由的 faithfulness） | 待討論 |
 | 8 | UI（Streamlit） | 待討論 |
@@ -146,7 +198,7 @@
 - **測試題（2026-12-04 產生）**：valid 500 題（可用使用者 27,751 人）、test 2,000 題（23,005 人，答案涵蓋 904 款遊戲）、冷啟動 2,000 題（3,739 人；答案：Mewgenics 1,431、Silksong 510、FFT 59）。冷啟動結果實際上幾乎只由 2 款遊戲決定，報告時要**分遊戲列出**，並在 Limitations 說明。
 - 注意：每季上限 215 則，所以 `n_history` 是「爬到的數量」，最高約 2,150，不是真實熱門度。
 
-**下一步**：在 valid 集上跑 KG K∈{3,5,8}、B4（對齊選出的 K）、B3，選定 K；接著討論第 6 站（MostPop、BPR-MF 的實作細節）。
+**下一步**：使用者決定回頭審視後的修正方案（協同邊、關係權重、KG 打分＋LLM 解釋、熱門度加權評估）；接著第 6 站。
 
 ```bash
 pip install -r requirements.txt
@@ -196,9 +248,10 @@ src/kg/build.py             KG schema 與正規化規則
 scripts/build_kg.py         → data/processed/kg/
 src/rec/kg_index.py         KG 查詢、IDF、兩步路徑
 src/rec/prompts.py          B3 / B4 / KG 的 prompt、B4 長度對齊、B5 打分
-src/rec/llm.py              vLLM 推論（structured output）
+src/rec/llm.py              vLLM 推論（structured output，id 範圍 = 候選數）
+src/rec/rerank.py           兩階段：B5 前 20 名 → 3 種順序 → Borda
 src/eval/metrics.py         HR@10、NDCG@10、MRR、bootstrap CI
-scripts/run_llm.py          --set valid|test|coldstart --method names|text|kg --k-paths K → data/processed/runs/
+scripts/run_llm.py          --set valid|test|coldstart --runs names kg:K text:K → data/processed/runs/
 scripts/run_kg_overlap.py   B5
 src/crawl/reviews.py        評論爬蟲：新/舊兩種 backend、每季上限、可續跑（_state.jsonl）
 src/analysis/pilot_stats.py pilot 統計：使用者重疊、各期間評論數、可用測試使用者數

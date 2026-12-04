@@ -14,3 +14,13 @@ sets:
   test:       {period: test,  n_users: 2000}   # run ONCE after all design decisions
   coldstart:  {period: test,  n_users: 2000}   # separate set: target = first liked cold-start game
                                                # (uses data/raw/reviews_coldstart, uncapped)
+
+# ===== Stage 5: LLM ranking (two-stage, decided 2026-12-04 after the single-stage sweep) =====
+# Single-stage (LLM picks 10 of all 50) lost to B5 KG-overlap and showed strong position
+# bias -> B5 shortlists 20, each LLM method reranks the same 20 in 3 random orders (Borda).
+llm:
+  model: Qwen/Qwen3-8B-FP8
+  shortlist: 20              # B5 top-N given to the LLM; 0 = single-stage (all 50, fixed order)
+  n_orders: 3                # random candidate orders per question, aggregated by Borda count
+  names_per_path: 3          # KG prompt: history games named per path side; rest "(+N more)"
+  k_paths_grid: [3, 5]       # chosen on valid NDCG@10

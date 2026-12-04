@@ -1,0 +1,9 @@
+# LLM environment (separate from the crawler env; Python 3.12):
+#   conda create -n steamrec python=3.12 && conda activate steamrec
+#   pip install -r requirements-llm.txt
+#   hf download Qwen/Qwen3-8B-FP8
+vllm
+pandas
+pyyaml
+requests
+huggingface_hub[cli]

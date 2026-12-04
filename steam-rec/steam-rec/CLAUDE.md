@@ -100,6 +100,16 @@
 - 公平性：B4 拿到**完全相同的 triples**，只是改寫成文字；兩者的差別只在 Stage 5 的路徑結構。
 - 輸出：`data/processed/kg/`（triples.tsv、games.tsv、kg_stats.json、example.md），裡面沒有使用者資料，所以要 commit。
 
+## 模型輸入（Stage 5，2026-12-04 使用者全部照建議；程式 `src/rec/`）
+
+- **共用模板**（B3 / B4 / Ours 都一樣）：使用者歷史（全部列出，標喜歡 / 不喜歡）＋候選遊戲（依第 3 站固定的隨機順序，編號 #1–#50）＋任務＋格式。prompt 用英文。只有 knowledge 區塊不同。
+- **Ours（KG）**：每個候選遊戲列出前 K 條兩步路徑（歷史遊戲 → 共用節點 ← 候選），同一個節點合併成一行，例如 `series: Hollow Knight <- liked: Hollow Knight`。依節點 IDF（log N/度數）排序。負評遊戲的路徑也放，標成 disliked。沒有任何路徑的候選標成 `(no connection to the user's history)`。**K 在 valid 集上從 {3, 5, 8} 選。**
+- **B4（純文字）**：每款歷史遊戲和候選遊戲各自依 IDF 列出前 n 個屬性。n 對每一題自動選，讓 prompt 長度跟同一題的 KG prompt 最接近（規定 ±500 tokens，`prompt_text_matched`）。兩邊用同樣的 IDF 排序規則，差別只在「已經針對使用者連好的路徑」和「各遊戲自己的描述」。
+- **B3（只有名稱）**：只列名稱，沒有 knowledge。
+- **輸出**：`[{"id": 1–50, "reason": ≤25 字}]` × 10，用 vLLM structured output（JSON schema）限制格式。重複或不合法的 id 去掉後，用候選原本的順序補滿；記錄 invalid rate。完整排序 = LLM 的前 10 名＋其餘依候選原本的順序。
+- **B5（KG-overlap，不用 LLM，使用者同意新增）**：候選遊戲和使用者喜歡的遊戲共用節點的 IDF 總和。用來回答「LLM 讀 KG 有沒有比單純用 KG 打分更好」。valid：HR@10 0.424 [0.380, 0.464]（隨機是 0.200）。
+- **LLM**：Qwen/Qwen3-8B-FP8，vLLM，thinking 關閉，temperature 0，seed 42，max_model_len 16384。環境：conda `steamrec`（Python 3.12），見 `requirements-llm.txt`。
+
 ## 目前進度
 
 | 站 | 內容 | 狀態 |
@@ -108,7 +118,7 @@
 | 2 | 清理與互動定義 | **完成**：`data/processed/{interactions.csv.gz, games.csv, clean_stats.json}` |
 | 3 | 切分與測試題 | **完成**：`data/processed/questions/{valid,test,coldstart}.jsonl`；真實評論數（`crawl_counts`）在背景抓取中，約 2.5 小時 |
 | 4 | KG 設計 | **已決定**，見上面的「KG 設計」 |
-| 5 | 模型輸入（路徑檢索、prompt、token 預算） | 待討論 |
+| 5 | 模型輸入 | **已決定、程式已寫**；等環境建好後在 valid 集上選 K |
 | 6 | Baselines 實作 | 待討論 |
 | 7 | 評估與分析（指標、bootstrap、slices、≥3 cases、成本、理由的 faithfulness） | 待討論 |
 | 8 | UI（Streamlit） | 待討論 |
@@ -136,7 +146,7 @@
 - **測試題（2026-12-04 產生）**：valid 500 題（可用使用者 27,751 人）、test 2,000 題（23,005 人，答案涵蓋 904 款遊戲）、冷啟動 2,000 題（3,739 人；答案：Mewgenics 1,431、Silksong 510、FFT 59）。冷啟動結果實際上幾乎只由 2 款遊戲決定，報告時要**分遊戲列出**，並在 Limitations 說明。
 - 注意：每季上限 215 則，所以 `n_history` 是「爬到的數量」，最高約 2,150，不是真實熱門度。
 
-**下一步**：討論第 5 站（路徑檢索：從使用者歷史到候選遊戲的路徑怎麼找、怎麼排序、每個候選放幾條；prompt 格式；KG 和 B4 的 token 預算對齊）。
+**下一步**：在 valid 集上跑 KG K∈{3,5,8}、B4（對齊選出的 K）、B3，選定 K；接著討論第 6 站（MostPop、BPR-MF 的實作細節）。
 
 ```bash
 pip install -r requirements.txt
@@ -184,6 +194,12 @@ scripts/crawl_tags.py       SteamSpy tags → data/raw/steamspy_tags.jsonl
 src/kg/wikidata.py          Wikidata SPARQL（P179/P136/P8345/P1434/P86/P57/P287）→ data/raw/wikidata.json
 src/kg/build.py             KG schema 與正規化規則
 scripts/build_kg.py         → data/processed/kg/
+src/rec/kg_index.py         KG 查詢、IDF、兩步路徑
+src/rec/prompts.py          B3 / B4 / KG 的 prompt、B4 長度對齊、B5 打分
+src/rec/llm.py              vLLM 推論（structured output）
+src/eval/metrics.py         HR@10、NDCG@10、MRR、bootstrap CI
+scripts/run_llm.py          --set valid|test|coldstart --method names|text|kg --k-paths K → data/processed/runs/
+scripts/run_kg_overlap.py   B5
 src/crawl/reviews.py        評論爬蟲：新/舊兩種 backend、每季上限、可續跑（_state.jsonl）
 src/analysis/pilot_stats.py pilot 統計：使用者重疊、各期間評論數、可用測試使用者數
 scripts/pilot.py            pilot 主程式

@@ -17,7 +17,7 @@ logs/
 # local-only documents (not part of the submission)
 CLAUDE.md
 annotations/
-docs/
-results/
+docs/*
+!docs/HANDOFF.md
 pilot_stats.json
 pilot_stats.md

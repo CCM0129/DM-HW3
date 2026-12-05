@@ -5,6 +5,9 @@
 vllm
 pandas
 scipy
+scikit-learn
+lightgbm
+openpyxl
 pyyaml
 requests
 huggingface_hub[cli]

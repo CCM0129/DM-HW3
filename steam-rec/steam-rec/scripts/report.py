@@ -3,7 +3,8 @@
     python -m scripts.report            -> data/processed/report/{tables.md, results.json}
 
 - main table per set: HR@10 / NDCG@10 / MRR (mean, 95% bootstrap CI over users)
-- paired bootstrap of (Ours - method) on NDCG@10 (same users, same resamples)
+- paired bootstrap of (Ours-H - method) on NDCG@10 (same users, same resamples); Ours-H = the
+  hybrid LTR, main method since 2026-12-05 (the KG scorer is its cold-start fallback)
 - popularity-weighted metrics (valid/test): weight of a question = true positive reviews
   of its target game in that period (API counts, data/raw/review_counts_eval.jsonl) /
   positive reviews of that game in the capped crawl for that period. Re-weights the
@@ -32,17 +33,21 @@ METHODS = [  # (run name suffix, display name, group)
     ("mostpop", "B1 MostPop", "baseline"),
     ("bpr", "B2 BPR-MF", "baseline"),
     ("itemknn", "B2b ItemKNN", "baseline"),
+    ("ease", "B2c EASE", "baseline"),
     ("kg_overlap", "B5 KG-overlap (content, IDF)", "baseline"),
     ("rr20x3_names", "B3 LLM rerank, names", "llm"),
     ("rr20x3_texta_k3", "B4 LLM rerank, metadata text", "llm"),
     ("rr20x3_kga_k3", "LLM rerank, KG paths", "llm"),
-    ("kgscore", "Ours: KG scorer (content + co_liked)", "ours"),
-    ("kgscore_content", "  ablation: content relations only", "ablation"),
-    ("kgscore_coliked", "  ablation: co_liked only", "ablation"),
-    ("kgscore_nocold", "  Ours before cold-placement fix", "ablation"),
+    ("kgscore", "KG scorer (content + co_liked; Ours-H cold-start fallback)", "kg"),
+    ("kgscore_content", "  ablation: KG scorer, content relations only", "ablation"),
+    ("kgscore_coliked", "  ablation: KG scorer, co_liked only", "ablation"),
+    ("kgscore_nocold", "  KG scorer before cold-placement fix", "ablation"),
+    ("hybrid", "Ours-H: hybrid LTR (KG + CF features)", "ours"),
+    ("hybrid_cf_only", "  ablation: hybrid, CF features only", "ablation"),
+    ("hybrid_ctx", "  hybrid before revision (+popularity/release age, raw cold)", "ablation"),
 ]
 SETS = ["valid", "coldstart_valid", "test", "coldstart"]
-OURS = "kgscore"
+OURS = "hybrid"
 N_BOOT = 1000
 
 
@@ -102,7 +107,7 @@ def main() -> None:
         V = {m: np.array([per_user(r[q]["rank"]) for q in qids]) for m, r in runs.items() if r}
         results[s] = {}
         md.append(f"\n## {s} (n={len(qs)})\n")
-        hdr = "| Method | HR@10 | NDCG@10 | MRR | ΔNDCG@10 vs Ours [95% CI] |"
+        hdr = "| Method | HR@10 | NDCG@10 | MRR | ΔNDCG@10 Ours-H − method [95% CI] |"
         if w is not None:
             hdr += " pop-weighted HR@10 | pop-weighted NDCG@10 |"
         md += [hdr, "|" + "---|" * (hdr.count("|") - 1)]

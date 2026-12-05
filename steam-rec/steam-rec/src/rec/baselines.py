@@ -82,3 +82,39 @@ class BPRMF:
                 ii = self.items.get(a)
                 s[a] = float(uvec @ self.V.weight[ii] + self.b.weight[ii, 0]) if ii is not None else -1e9
         return sorted(q["candidates"], key=lambda a: -s[a])
+
+
+class EASE:
+    """B2c EASE (Steck 2019): closed-form item-item linear autoencoder on history-period
+    positive reviews. B = I - P diag(1/diag(P)), P = (X^T X + lambda I)^-1, diag(B) = 0.
+    A user is scored from the LIKED games of the question history. Games without history
+    positives (cold-start) are ranked last, like BPR."""
+
+    def __init__(self, pos: pd.DataFrame, lam: float):
+        import scipy.sparse as sp
+        pos = pos[["author_steamid", "appid"]].drop_duplicates()
+        self.item_ids = np.array(sorted(pos["appid"].unique()))
+        self.items = {int(a): i for i, a in enumerate(self.item_ids)}
+        users = {u: i for i, u in enumerate(pos["author_steamid"].unique())}
+        X = sp.csr_matrix((np.ones(len(pos)), (pos["author_steamid"].map(users).to_numpy(),
+                                               pos["appid"].map(self.items).to_numpy())),
+                          shape=(len(users), len(self.items)))
+        G = (X.T @ X).toarray()
+        G[np.diag_indices_from(G)] += lam
+        P = np.linalg.inv(G)
+        self.B = -P / np.diag(P)
+        np.fill_diagonal(self.B, 0.0)
+
+    def item_scores(self, liked: list[int]) -> np.ndarray:
+        idx = [self.items[a] for a in liked if a in self.items]
+        return self.B[idx].sum(0) if idx else np.zeros(len(self.items))
+
+    def scores(self, q: dict) -> dict[int, float]:
+        s = self.item_scores([h["appid"] for h in q["history"] if h["liked"]])
+        return {a: float(s[self.items[a]]) if a in self.items else -1e9 for a in q["candidates"]}
+
+    def ranking(self, q: dict, pop: dict[int, int]) -> list[int]:
+        s = self.scores(q)
+        if not any(h["liked"] and h["appid"] in self.items for h in q["history"]):
+            return mostpop_ranking(q, pop)
+        return sorted(q["candidates"], key=lambda a: -s[a])

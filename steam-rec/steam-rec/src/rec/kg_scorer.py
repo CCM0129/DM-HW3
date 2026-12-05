@@ -59,20 +59,27 @@ def build_co_liked(pos: pd.DataFrame, top_n: int = 20, min_co: int = 5) -> dict[
     return dict(out)
 
 
-def features(q: dict, kg: KGIndex, co: dict[int, dict[int, float]]) -> np.ndarray:
-    """[n_candidates, len(FEATURES)] for one question."""
+def features(q: dict, kg: KGIndex, co: dict[int, dict[int, float]],
+             liked_w: dict[int, float] | None = None) -> np.ndarray:
+    """[n_candidates, len(FEATURES)] for one question. liked_w: optional weight per liked
+    history game (mean 1 over the user's liked games); an entity shared with several liked
+    games takes the largest weight. None = all weights 1 (the main method)."""
     liked = [h["appid"] for h in q["history"] if h["liked"]]
     disliked = [h["appid"] for h in q["history"] if not h["liked"]]
-    le = set().union(*(kg.facts.get(a, {}).keys() for a in liked)) if liked else set()
+    lw = liked_w or {}
+    ew: dict = {}
+    for a in liked:
+        for e in kg.facts.get(a, {}):
+            ew[e] = max(ew.get(e, 0.0), lw.get(a, 1.0))
     de = set().union(*(kg.facts.get(a, {}).keys() for a in disliked)) if disliked else set()
     ri = {r: i for i, r in enumerate(CONTENT_RELS)}
     out = np.zeros((len(q["candidates"]), len(FEATURES)))
     for k, c in enumerate(q["candidates"]):
         cf = kg.facts.get(c, {})
-        for e in cf.keys() & le:
-            out[k, ri[cf[e][0]]] += kg.idf[e]
+        for e in cf.keys() & ew.keys():
+            out[k, ri[cf[e][0]]] += kg.idf[e] * ew[e]
         nb = co.get(c, {})
-        out[k, -3] = sum(nb.get(a, 0.0) for a in liked)
+        out[k, -3] = sum(nb.get(a, 0.0) * lw.get(a, 1.0) for a in liked)
         out[k, -2] = sum(kg.idf[e] for e in cf.keys() & de)
         out[k, -1] = sum(nb.get(a, 0.0) for a in disliked)
     return out
@@ -86,15 +93,16 @@ class KGScorer:
     warm candidates' full scores. Warm candidates keep their exact order."""
 
     def __init__(self, kg: KGIndex, co: dict[int, dict[int, float]], weights: dict[str, float],
-                 cold_placement: bool = True):
+                 cold_placement: bool = True, liked_weight=None):
         self.kg, self.co = kg, co
+        self.liked_weight = liked_weight      # optional q -> {appid: weight} (history weighting)
         self.w = np.array([weights.get(f, 0.0) for f in FEATURES])
         self.wc = np.array([0.0 if f in ("co_liked", "disliked_co_liked") else w
                             for f, w in zip(FEATURES, self.w)])
         self.cold_placement = cold_placement
 
     def scores(self, q: dict) -> dict[int, float]:
-        X = features(q, self.kg, self.co)
+        X = features(q, self.kg, self.co, self.liked_weight(q) if self.liked_weight else None)
         s = X @ self.w
         edgeless = np.array([c not in self.co for c in q["candidates"]])
         if self.cold_placement and edgeless.any() and (~edgeless).any() and self.w[FEATURES.index("co_liked")]:
@@ -124,3 +132,24 @@ class KGScorer:
                               "disliked": [], "contrib": wi["co_liked"] * nb[h["appid"]],
                               "cosine": nb[h["appid"]]})
         return sorted(paths, key=lambda p: -p["contrib"])[:k]
+
+
+def history_weighter(playtime: dict[tuple[str, int], float], mode: str, gamma: float = 0.7):
+    """Weights for liked history games, normalised to mean 1 per user.
+    playtime: (steamid, appid) -> minutes played at review time (history period).
+    mode: 'playtime' = log1p(hours); 'recency' = gamma ** (number of later liked games);
+    'both' = product."""
+    def f(q: dict) -> dict[int, float]:
+        liked = [h for h in q["history"] if h["liked"]]
+        if not liked:
+            return {}
+        n = len(liked)
+        w = np.ones(n)
+        if mode in ("playtime", "both"):
+            w *= np.array([np.log1p(playtime.get((q["user"], h["appid"]), 0.0) / 60) + 0.1 for h in liked])
+        if mode in ("recency", "both"):
+            order = np.argsort(np.argsort([h["ts"] for h in liked]))      # 0 = oldest
+            w *= gamma ** (n - 1 - order)
+        w = w / w.mean()
+        return {h["appid"]: float(x) for h, x in zip(liked, w)}
+    return f

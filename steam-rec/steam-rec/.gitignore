@@ -12,3 +12,5 @@ crawl_coldstart.log
 crawl_counts.log
 crawl_tags.log
 logs/
+# Excel lock files
+~$*

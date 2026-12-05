@@ -1,4 +1,5 @@
-"""Plan P: the KG scorer ranks; the LLM writes one reason per recommended game.
+"""The ranker (Ours-H since 2026-12-05; first run: KG scorer) picks the top-10; the LLM writes one
+reason per recommended game from the KG scorer's top paths.
 
 Explanation-quality comparison (Stage 7), same top-10 and same LLM, only the knowledge
 block differs (same idea as B3/B4/KG for ranking):

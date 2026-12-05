@@ -1,8 +1,12 @@
-"""Plan P: LLM explanations for the KG scorer's top-10 (needs the `steamrec` env).
+"""LLM explanations for a ranker's top-10 (needs the `steamrec` env).
 
     python -m scripts.run_explain --set test --limit 500 --variants kg text names
 
-Outputs data/processed/explain/<set>_<variant>.jsonl (qid, recs, reasons, tokens) + summary.
+--ranker hybrid (default, main method Ours-H since 2026-12-05): top-10 read from
+  data/processed/runs/<set>_hybrid.jsonl; outputs data/processed/explain/<set>_<variant>.jsonl
+--ranker kgscore: the KG scorer's top-10 (first run, 2026-12-05 00:20); outputs under
+  data/processed/explain/kgscore/
+KG paths always come from KGScorer.top_paths, which works for any recommended game.
 """
 from __future__ import annotations
 
@@ -21,6 +25,10 @@ from src.rec.llm import LLMRanker, parse_items
 
 ROOT = Path(__file__).resolve().parents[1]
 PROC = ROOT / "data/processed"
+
+
+def explain_dir(ranker: str) -> Path:
+    return PROC / "explain" if ranker == "hybrid" else PROC / "explain" / ranker
 
 
 def load_scorer() -> KGScorer:
@@ -43,12 +51,17 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=500)
     ap.add_argument("--variants", nargs="+", default=["kg", "text", "names"])
     ap.add_argument("--skip-existing", action="store_true")
+    ap.add_argument("--ranker", default="hybrid", choices=["hybrid", "kgscore"])
     args = ap.parse_args()
     scorer = load_scorer()
     qs = [json.loads(l) for l in (PROC / "questions" / f"{args.set}.jsonl").open(encoding="utf-8")][: args.limit]
-    recs = {q["qid"]: scorer.ranking(q)[:10] for q in qs}
+    if args.ranker == "kgscore":
+        recs = {q["qid"]: scorer.ranking(q)[:10] for q in qs}
+    else:
+        run = {r["qid"]: r["ranking"] for r in map(json.loads, (PROC / "runs" / f"{args.set}_hybrid.jsonl").open())}
+        recs = {q["qid"]: run[q["qid"]][:10] for q in qs}
     ranker = LLMRanker(cfg["llm"]["model"], seed=cfg["seed"])
-    out_dir = PROC / "explain"
+    out_dir = explain_dir(args.ranker)
     out_dir.mkdir(parents=True, exist_ok=True)
     for v in args.variants:
         path = out_dir / f"{args.set}_{v}.jsonl"
@@ -84,7 +97,7 @@ def main() -> None:
                                     "reasons": [reasons.get(k) for k in range(1, 11)],
                                     "prompt_tokens": len(o.prompt_token_ids),
                                     "output_tokens": len(o.outputs[0].token_ids), **i}) + "\n")
-        summ = {"set": args.set, "variant": v, "n": len(qs), "invalid_json_rate": n_bad / len(qs),
+        summ = {"set": args.set, "ranker": args.ranker, "variant": v, "n": len(qs), "invalid_json_rate": n_bad / len(qs),
                 "avg_prompt_tokens": float(np.mean([len(o.prompt_token_ids) for o in outs])),
                 "avg_output_tokens": float(np.mean([len(o.outputs[0].token_ids) for o in outs])),
                 "sec_per_user_batched": round(sec / len(qs), 3)}

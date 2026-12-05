@@ -1,4 +1,5 @@
-"""Stage 7: explanation quality for the KG scorer's top-10 (outputs of scripts.run_explain).
+"""Stage 7: explanation quality for a ranker's top-10 (outputs of scripts.run_explain; --ranker
+hybrid = Ours-H, default; kgscore = the first run under data/processed/explain/kgscore/).
 
     python -m scripts.eval_explain --set test            # grounding (CPU) + LLM judge (GPU)
     python -m scripts.eval_explain --set test --no-judge # grounding only
@@ -141,18 +142,21 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", default="test")
     ap.add_argument("--no-judge", action="store_true")
+    ap.add_argument("--ranker", default="hybrid", choices=["hybrid", "kgscore"])
     args = ap.parse_args()
     cfg = yaml.safe_load((ROOT / "configs/eval.yaml").read_text())
     kg = KGIndex(PROC / "kg")
     qs = {q["qid"]: q for q in map(json.loads, (PROC / "questions" / f"{args.set}.jsonl").open(encoding="utf-8"))}
-    rows = {v: {r["qid"]: r for r in map(json.loads, (PROC / "explain" / f"{args.set}_{v}.jsonl").open(encoding="utf-8"))}
+    from scripts.run_explain import explain_dir
+    xd = explain_dir(args.ranker)
+    rows = {v: {r["qid"]: r for r in map(json.loads, (xd / f"{args.set}_{v}.jsonl").open(encoding="utf-8"))}
             for v in VARIANTS}
     res = {"grounding": {v: grounding(rows[v], qs, kg) for v in VARIANTS}}
     print(json.dumps(res, indent=1), flush=True)
     if not args.no_judge:
         res["judge"] = judge(rows, qs, kg, cfg["seed"])
         print(json.dumps(res["judge"], indent=1), flush=True)
-    (PROC / "explain" / f"{args.set}_eval.json").write_text(json.dumps(res, indent=2))
+    (xd / f"{args.set}_eval.json").write_text(json.dumps(res, indent=2))
     print("EVAL_EXPLAIN_DONE", flush=True)
 
 

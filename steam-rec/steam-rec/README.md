@@ -11,8 +11,6 @@
 2. 沒有互動的新遊戲，改用 KG 內容分數決定它在排序中的位置。
 3. LLM（Qwen3-8B-FP8，temperature 0）依「連到使用者歷史的 KG 路徑」為每款推薦遊戲寫一句理由。
 
-寫論文和簡報用的交接文件：[`docs/HANDOFF.md`](docs/HANDOFF.md)。
-
 ## 主要結果（測試集，只跑一次）
 
 - **測試集**：2,000 位使用者，2026 上半年。
@@ -53,7 +51,7 @@
 
 自動 grounding 檢查和 LLM judge 對三種輸入的排序都一樣。
 
-完整表格（含信賴區間、slice、coverage、成本）在 [`results/`](results/)，各檔內容見[結果檔案](#結果檔案)。
+完整表格（含信賴區間、slice、coverage、成本）由 `python -m scripts.report` 等報表指令產生在 `data/processed/report/`（見 Pipeline 第 10 步）。
 
 ## 目錄結構
 
@@ -69,12 +67,8 @@ src/analysis/       pilot 統計、理由 grounding
 scripts/            每個 pipeline 步驟一個進入點（見下方）
 data/processed/kg/  KG（三元組、遊戲名稱、co_liked_with 邊、scorer 權重），不含使用者資料
 data/release/       公開資料集（使用者 id 已加鹽 hash）
-results/            產生的報表（data/processed/report/ 的複本）
-annotations/        推薦理由的盲測人工檢查（標記表、對照表、標記、分數）
-docs/               作業規格、交接文件
+tests/              爬蟲的離線測試
 ```
-
-程式碼、註解、設定檔與產生的報表都是英文，因為論文用英文撰寫，報表裡的數字和名稱可以直接引用。
 
 ## 安裝
 
@@ -138,21 +132,6 @@ hf download Qwen/Qwen3-8B-FP8
   - 原始爬取資料（含評論內文和真實 id）不公開。
 - **可重現性**：hash 後列的順序不變，用公開資料重建的 CF 模型和原本完全相同（已用 `co_liked_with` 邊驗證）。
 
-## 結果檔案
-
-| 檔案 | 內容 |
-|---|---|
-| `results/tables.md` | 各題組的主表：HR@10 / NDCG@10 / MRR（含信賴區間）、與 Ours-H 的差距、熱門度加權指標、slice（歷史長度、長尾、新上市）、coverage、冷啟動分遊戲結果、LLM 成本 |
-| `results/full_catalogue.md` | 全遊戲排序 |
-| `results/tag_sensitivity.md` | 拿掉所有 SteamSpy tag 邊後的全部結果 |
-| `results/cases.md` | 案例 C1–C4（KG 幫上忙 / 害到 / 冷啟動 / 輸給 LLM），以及全部測試題的錯誤模式 |
-| `results/build_cost.md` | 每個元件的建置與推論時間、token 數 |
-| `results/examples.md` | 一款遊戲處理後的樣子、一列 Ours-H 特徵、一份完整的推薦理由 prompt 與輸出 |
-| `data/processed/kg/example.md`、`kg_stats.json` | KG 範例與各關係的覆蓋率 |
-| `annotations/manual_check_results.json` | 人工檢查分數 |
-
-`results/` 是 `data/processed/report/` 的複本。重新產生報表後，要再複製一次。
-
 ## 揭露事項
 
 1. **Cold placement。**
@@ -168,7 +147,7 @@ hf download Qwen/Qwen3-8B-FP8
    - 換掉它的時候，它的 test 已經跑過了。被換掉的版本列為 `hybrid_ctx`。
 3. **Tag 是現在的快照。**
    - SteamSpy tag 含有 valid 和 test 期間的投票。
-   - `results/tag_sensitivity.md` 拿掉全部 tag 之後：
+   - 拿掉全部 tag 之後（`python -m scripts.tag_sensitivity`）：
      - Ours-H 仍贏 BPR（+0.030）和 EASE（+0.022）；
      - KG 特徵相對「Ours-H 拿掉 KG」的增量降到 +0.004 [−0.001, 0.010]，不顯著。
 4. **遊戲池挑選。**

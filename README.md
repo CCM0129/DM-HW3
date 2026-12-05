@@ -5,9 +5,7 @@
 | 想看的內容 | 位置 |
 |---|---|
 | 總覽、結果、安裝、pipeline、資料說明 | [`steam-rec/steam-rec/README.md`](steam-rec/steam-rec/README.md) |
-| 結果報表 | [`steam-rec/steam-rec/results/`](steam-rec/steam-rec/results/) |
 | 資料集（使用者 id 已加鹽 hash） | [`steam-rec/steam-rec/data/release/`](steam-rec/steam-rec/data/release/) |
-| 論文與簡報的交接文件 | [`steam-rec/steam-rec/docs/HANDOFF.md`](steam-rec/steam-rec/docs/HANDOFF.md) |
 
 ## 測試集結果（2,000 位使用者，2026 上半年）
 

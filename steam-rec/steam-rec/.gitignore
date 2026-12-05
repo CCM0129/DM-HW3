@@ -14,3 +14,10 @@ crawl_tags.log
 logs/
 # Excel lock files
 ~$*
+# local-only documents (not part of the submission)
+CLAUDE.md
+annotations/
+docs/
+results/
+pilot_stats.json
+pilot_stats.md

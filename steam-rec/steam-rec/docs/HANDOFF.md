@@ -1,7 +1,7 @@
 # 交接文件：論文與簡報
 
 > 給接手寫論文和做投影片的組員。實驗全部做完了，這份文件說明每一節要寫什麼、數字從哪個檔案拿、哪些事情一定要照實揭露。
-> 作業規格：[`HW3_spec.pdf`](HW3_spec.pdf)（純文字版 [`HW3_spec.txt`](HW3_spec.txt)）。英文總覽：[`../README.md`](../README.md)。
+> 作業規格：[`HW3_spec.pdf`](HW3_spec.pdf)（純文字版 [`HW3_spec.txt`](HW3_spec.txt)）。專案總覽：[`../README.md`](../README.md)。
 
 ## 0. 繳交前必做（任何一項沒做都會扣分或 0 分）
 
@@ -9,7 +9,7 @@
 |---|---|---|
 | Team ID、所有組員姓名學號 | 論文第一頁 | 待填 |
 | **GitHub 連結放在論文第一頁、標題下方** | 沒放 → 報告 **0 分** | 待做 |
-| repo 改成 public（或加助教為協作者） | 助教要看得到 | 待做（目前 private） |
+| repo 改成 public | 助教要看得到 | **完成**（2026-12-05 已公開：https://github.com/CCM0129/DM-HW3） |
 | 資料集公開 | 「code, datasets and a short README」；steamid 要先加鹽 hash | **完成**：`data/release/`（說明見該資料夾 README）；repo 公開後就算公開 |
 | 檔名 | `HW3_<TeamID>.zip`，內含 `HW3_<TeamID>_report.pdf`、`HW3_<TeamID>_presentation.pptx` 或 `.pdf`；錯了扣 5 分 | 待做 |
 | 論文 | ACL 模板 `\usepackage[preprint]{acl}`，正文 ≤ 6 頁（不含 references），不能改邊界和字級 | 待寫 |

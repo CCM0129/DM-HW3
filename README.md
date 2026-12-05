@@ -1,17 +1,22 @@
-# DM-HW3: Steam Game Recommendation with a Content Knowledge Graph
+# DM-HW3：以內容知識圖譜做 Steam 遊戲推薦
 
-NYCU Data Mining, HW3. All code, data and documentation are in [`steam-rec/steam-rec/`](steam-rec/steam-rec/).
+陽明交大資料探勘 HW3。程式、資料和文件都在 [`steam-rec/steam-rec/`](steam-rec/steam-rec/)。
 
-- **Overview, results, setup, pipeline, data:** [`steam-rec/steam-rec/README.md`](steam-rec/steam-rec/README.md)
-- **Result reports:** [`steam-rec/steam-rec/results/`](steam-rec/steam-rec/results/)
-- **Dataset (user ids salted-hashed):** [`steam-rec/steam-rec/data/release/`](steam-rec/steam-rec/data/release/)
-- **Team hand-off notes for the paper and slides (Chinese):** [`steam-rec/steam-rec/docs/HANDOFF.md`](steam-rec/steam-rec/docs/HANDOFF.md)
+| 想看的內容 | 位置 |
+|---|---|
+| 總覽、結果、安裝、pipeline、資料說明 | [`steam-rec/steam-rec/README.md`](steam-rec/steam-rec/README.md) |
+| 結果報表 | [`steam-rec/steam-rec/results/`](steam-rec/steam-rec/results/) |
+| 資料集（使用者 id 已加鹽 hash） | [`steam-rec/steam-rec/data/release/`](steam-rec/steam-rec/data/release/) |
+| 論文與簡報的交接文件 | [`steam-rec/steam-rec/docs/HANDOFF.md`](steam-rec/steam-rec/docs/HANDOFF.md) |
 
-**Results on the test set (2,000 users, 2026 H1).**
-- **Ours-H.** Ours-H is a LightGBM LambdaRank hybrid of KG content features and CF features.
-  It reaches NDCG@10 0.323, against 0.282 for BPR-MF and 0.290 for EASE.
-- **New games.** On games released after the training period, every CF baseline scores
-  HR@10 0; Ours-H scores 0.406.
-- **Reasons.** When the LLM writes reasons from KG paths, a blinded manual check finds 72% of
-  them supported by the data and 100% personal. The figures are 12% / 40% for reasons written
-  from metadata text, and 34% / 64% for reasons written from names only.
+## 測試集結果（2,000 位使用者，2026 上半年）
+
+- **主方法 Ours-H**：用 LightGBM LambdaRank 結合 KG 內容特徵與 CF 特徵。NDCG@10 為 0.323，BPR-MF 是 0.282，EASE 是 0.290。
+- **新遊戲**：答案是訓練期間之後才上市的遊戲時，所有 CF baseline 的 HR@10 都是 0，Ours-H 是 0.406。
+- **推薦理由**：盲測人工檢查（有根據 / 個人化）的結果如下：
+
+  | LLM 寫理由時的輸入 | 有根據 | 個人化 |
+  |---|---|---|
+  | KG 路徑 | 72% | 100% |
+  | metadata 文字 | 12% | 40% |
+  | 只給遊戲名稱 | 34% | 64% |

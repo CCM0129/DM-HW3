@@ -5,7 +5,7 @@
 
 ## 與使用者的合作方式（重要）
 
-- 使用者**獨立完成**這份作業（沒有組員），用一張 **RTX 4090（24GB）** 跑所有 LLM 實驗。
+- 使用者負責全部實驗，用一張 **RTX 4090（24GB）** 跑所有 LLM 實驗。2026-12-05 起論文與簡報交給其他組員，交接文件在 `docs/HANDOFF.md`（中文），對外說明在 `README.md`（英文），結果報表複製在 `results/`（進版控）。
 - 使用者希望**每一個環節都先討論、共同做決定**再實作：每一站開始前，列出要決定的事項、選項與取捨、你的建議，等使用者拍板後再寫程式。不要一次把後面幾站全部做完。
 - 回覆用**繁體中文**；程式碼、註解、config、論文用英文。
 - 規格評分重點是「設計有理由、比較公平、結論有數據支持」，不是模型複雜度。每個決定都要能寫進論文。
@@ -207,6 +207,63 @@ invalid JSON 全部 0%，少於 10 個合法 id ≤0.4%。診斷（scratchpad �
 - judge 有明顯位置偏誤（A/B/C 個人化平均 2.93 / 3.28 / 3.87；已用隨機順序平均掉），而且是同一個 Qwen3-8B → 只當輔助證據；KG − text 個人化 +0.74 [0.62, 0.86]。names 的分數高可能是 judge 偏好流暢、篇幅相近的文字，grounding 顯示 names 的理由有一半實體不屬於該遊戲（幻覺）。
 - 2026-12-05 00:49 又一次藍屏 0x116（GPU 閒置、320 W），開機後 WSL 內 `nvidia-smi` 顯示「GPU access blocked by the operating system」。所有 GPU 工作在當機前已完成。
 
+### 補做實驗（2026-12-05 03:30 完成；使用者「照建議」做 B→C→D→A，之後決定「先修正並重跑」）
+
+- **B. EASE**（`src/rec/baselines.py` 的 `EASE`）：λ 在 valid 掃 {10…100000}，結果很平，選 3000。test 0.511 / 0.290，和 BPR、ItemKNN、Ours 打平。
+- **C. 歷史加權**（`kg_scorer.history_weighter`，遊玩時數 log1p 或最近程度 γ^k，每人正規化成平均 1）：valid 沒有提升（最好 recency 0.85：HR 0.562 / NDCG 0.319，基準 0.550 / 0.321）→ 負面結果，主方法不加權。
+- **A. 混合模型 Ours-H**（`src/rec/hybrid.py`、`scripts/train_hybrid.py`）：LightGBM LambdaRank，特徵 = KG content（10 種關係 + disliked）+ co_liked（sum/max/最近/時數加權/disliked）+ ItemKNN + EASE + BPR + cold flag + 歷史長度。訓練 = history 內 23,699 題虛擬題（2025-01-01 前的資料建模型）；10% 虛擬題 early stopping。模型和特徵都快取在 `data/processed/hybrid/`。
+  - valid 選擇（4 組）選到 full_ctx（多了熱門度和發售天數）/ 31 leaves / 冷啟動用原始分數。
+  - **修正（揭露）**：valid 端的兩個檢查顯示這兩個選擇在鑽題組的漏洞：熱門度加權 valid HR@10 full_ctx 0.442 vs full 0.565（每款遊戲評論數有上限 → 學到「越冷門越可能是答案」）；全遊戲排序 coldstart_valid HR@20 原始分數 0.044 vs KG scorer 0.096（抽樣題組裡只有答案是新遊戲）。最終 = `full` + KG scorer 的 cold placement。**修正前 test 已經跑過**，修正前版本保留為 ablation `hybrid_ctx`。
+- **D. 全遊戲排序**（`scripts/eval_full_catalogue.py` → `data/processed/report/full_catalogue.{md,json}`）：候選 = 出題時負例的全部來源（目標日前已發售、使用者沒評論過，約 1,400 款）。
+
+| test | 抽樣 HR@10 / NDCG@10 | 熱門度加權 HR@10 | 全遊戲 HR@20 / NDCG@20 | coldstart HR@10 |
+|---|---|---|---|---|
+| BPR | 0.503 / 0.282 | 0.388 | 0.104 / 0.046 | 0 |
+| EASE | 0.511 / 0.290 | 0.361 | 0.116 / 0.053 | 0 |
+| Ours（KG scorer） | 0.501 / 0.286 | 0.386 | 0.113 / 0.051 | 0.406 |
+| **Ours-H（混合）** | **0.558 / 0.323** | **0.412** | **0.126 / 0.056** | 0.406 |
+| Ours-H 只用 CF 特徵 | 0.543 / 0.308 | 0.386 | 0.118 / 0.052 | 0.406 |
+| 修正前（hybrid_ctx） | 0.574 / 0.332 | 0.371 | 0.138 / 0.062 | 0.511（漏洞） |
+
+- 配對差距（test）：Ours-H − BPR 抽樣 ΔNDCG@10 +0.040 [0.028, 0.052]、全遊戲 ΔNDCG@20 +0.010 [0.005, 0.014]；− EASE +0.033 [0.024, 0.042]、全遊戲 +0.003 [−0.000, 0.006]（**全遊戲排序下和 EASE 打平**）；− Ours +0.037 [0.029, 0.046]、全遊戲 +0.005 [0.002, 0.008]。
+- KG 在混合模型裡有貢獻：拿掉 KG 特徵，抽樣 NDCG 0.323 → 0.308。冷啟動仍靠 KG content（Ours-H 冷啟動 = Ours）。
+- 重新訓練的 BPR 和原 baseline 在 valid 完全一致（0.548 / 0.3175）。
+
+**主方法改為 Ours-H（2026-12-05 使用者決定「照建議」）**：報表的 Δ 欄（`scripts/report.py` OURS、`eval_full_catalogue.py`）改成 Ours-H − method；KG scorer 改稱「Ours-H 的冷啟動 fallback」，它的 content / co_liked / nocold 仍當 ablation。
+- 推薦理由實驗改成替 **Ours-H 前 10 名**重跑（2026-12-05 使用者照建議；`run_explain.py` / `eval_explain.py --ranker hybrid` 為預設，舊的 KG scorer 版本在 `data/processed/explain/kgscore/`，`--ranker kgscore` 可重現）。兩版結論相同：
+
+| Ours-H 前 10 名（test / coldstart，各 500 題） | 實體屬於該遊戲 | 遊戲與使用者歷史共有 | 點名玩過的遊戲 | judge 個人化 | judge 具體性 |
+|---|---|---|---|---|---|
+| KG 路徑 | 0.646 / 0.708 | **0.541 / 0.604** | **0.699 / 0.755** | 3.56 / 3.59 | 3.91 / 3.94 |
+| metadata 文字（±500 對齊 99.0% / 99.8%） | 0.568 / 0.571 | 0.241 / 0.224 | 0.315 / 0.293 | 2.81 / 2.75 | 3.33 / 3.35 |
+| 只有名稱 | 0.489 / 0.479 | 0.235 / 0.214 | 0.456 / 0.476 | 3.57 / 3.55 | 4.09 / 4.11 |
+
+  KG − text 個人化：test +0.75 [0.63, 0.86]、coldstart +0.84 [0.73, 0.96]。judge 位置偏誤仍在（A/B/C 2.93 / 3.27 / 3.74）。invalid JSON 0。成本：KG prompt 716 tokens、0.23 秒 / 使用者（batched）。
+
+### Tag 敏感度分析與案例（2026-12-05，使用者要求「另外兩件事先做」）
+
+**Tag 敏感度**（`scripts/tag_sensitivity.py` → `report/tag_sensitivity.md`）：SteamSpy tag 是現在的快照，含 valid/test 期間的投票（違反「處理後資料不含 test 期資訊」）。拿掉全部 13,795 條 has_tag 邊，其他設計凍結（KG scorer 權重不變；Ours-H 同超參數重訓）。只是敏感度檢查，不改主方法。
+
+| test NDCG@10 | 有 tag | 無 tag |
+|---|---|---|
+| Ours-H | 0.323 | 0.312 |
+| Ours-H − BPR | +0.040 [0.028, 0.052] | +0.030 [0.019, 0.040] |
+| Ours-H − EASE | +0.033 [0.024, 0.042] | +0.022 [0.013, 0.031] |
+| Ours-H − Ours-H w/o KG | +0.015 [0.008, 0.022] | +0.004 [−0.001, 0.010]（不顯著） |
+| coldstart HR@10（Ours-H） | 0.406 | 0.485 |
+| coldstart_valid HR@10 | 0.484 | 0.300 |
+
+- 結論：主要結論（Ours-H 贏 BPR/EASE；冷啟動 KG 遠勝 CF）不靠 tag 也成立。但**一般遊戲上 KG 特徵帶來的增量主要來自 tag**；而且 Ours-H 贏 CF baseline 的大部分來自「把多個 CF 訊號用 LTR 組合」（w/o KG 已是 0.308）。論文要照實寫。
+- 冷啟動方向依遊戲而異（content-only HR@10，有 / 無 tag）：Silksong 0.467 → 0.294（靠 Metroidvania、Souls-like 等 tag）；Mewgenics 0.387 → 0.566（無 tag 時靠開發商 Edmund McMillen 與 Wikidata 細分類型 roguelike / tactical RPG）；FFT 0.373 → 0.339。所以 tag 快照沒有系統性地抬高 test 冷啟動成績。
+
+**案例**（`scripts/cases.py` → `report/cases.md`，依規格 p.17：所有方法名次、R 編號、helps / hurts / differs）：
+- R1 KG 內容關係在缺 co-like 證據時補上連結（C1 Dragon Age: The Veilguard：Ours-H 3、w/o KG 16、BPR 39）。
+- R2 目標只和使用者共有很泛的特徵時，KG 會把共有特定 tag 的錯誤遊戲排上來（C2 MechWarrior 5：Ours-H 11、w/o KG 2；錯的第一名 American Truck Simulator 共有 Economy、Relaxing）。
+- R3 新遊戲只有內容關係（C3 Mewgenics：CF 全部 48–50、Ours-H 1、LLM names >10）。
+- R4 LLM 讀 metadata 文字能用 KG 路徑以外的描述（C4 Mewgenics：LLM text 3、Ours-H 18）。
+- 共同模式（test 全部 2,000 題，Ours-H vs w/o KG）：KG 幫上忙 119 題、害到 89 題；幫上忙的題目 73% 目標和使用者喜歡的遊戲沒有 co_liked 連結（兩者都中的只有 24%）；害到的題目目標最好的內容路徑 IDF 平均 2.02（幫上忙 3.12）。→ 第一個改進：路徑分數加上 IDF 門檻 / 只在缺 CF 證據時用 KG。
+- 理由的幻覺例子：C3 metadata 文字版說 Mewgenics 和 The Last Spell 同開發商（錯）；C1 names 版把 Veilguard 連到 Spider-Man 的敘事（資料沒有）。
+
 ## 目前進度
 
 | 站 | 內容 | 狀態 |
@@ -215,11 +272,11 @@ invalid JSON 全部 0%，少於 10 個合法 id ≤0.4%。診斷（scratchpad �
 | 2 | 清理與互動定義 | **完成**：`data/processed/{interactions.csv.gz, games.csv, clean_stats.json}` |
 | 3 | 切分與測試題 | **完成**：`data/processed/questions/{valid,test,coldstart}.jsonl`；真實評論數（`crawl_counts`）完成，14,110 筆 |
 | 4 | KG 設計 | **已決定**，見上面的「KG 設計」 |
-| 5 | 模型輸入 | 改成方案 P（見「方案 P」）：KG scorer 排序 + LLM 寫理由；實驗 2 的 LLM 重排凍結 |
-| 6 | Baselines 實作 | **完成**：MostPop、BPR-MF、ItemKNN、B5 |
-| 7 | 評估與分析（指標、bootstrap、slices、≥3 cases、成本、理由的 faithfulness） | 待討論 |
+| 5 | 模型輸入 | 方案 P → 2026-12-05 主方法改為 Ours-H（KG + CF 混合 LTR，冷啟動用 KG scorer）+ LLM 用 KG 路徑寫理由；實驗 2 的 LLM 重排凍結 |
+| 6 | Baselines 實作 | **完成**：MostPop、BPR-MF、ItemKNN、EASE、B5；補做實驗 A–D 完成，主方法加上 Ours-H（見「補做實驗」） |
+| 7 | 評估與分析 | 進行中（2026-12-05 使用者照建議，人工檢查 50 題）：案例 `scripts/cases.py` → `report/cases.md`（3 個：BPR 沒中的一般命中、Mewgenics 冷啟動命中、失敗例）；成本 `scripts/build_cost.py` → `report/build_cost.md`；人工檢查表 `scripts/make_manual_sheet.py` → `annotations/manual_check.xlsx`（40 test + 10 coldstart，每題 A/B/C 三個理由盲測，標 supported / personal；2026-12-05 對照規格把 correct（可用外部知識）改成 supported（只能用表內資料：遊戲全部 KG 特徵、與使用者遊戲共有的特徵、co-liked 資料），樣本不變；對照表 `manual_check_key.json` 不要給標記者看）；2026-12-05 使用者在對話中逐題標完 50 題（`scripts/record_label.py` 寫入 xlsx + `annotations/manual_labels.jsonl`），結果 `annotations/manual_check_results.json`：supported KG 0.72 [0.58, 0.84] / text 0.12 / names 0.34；personal KG 1.00 / text 0.40 / names 0.64；KG − text supported +0.60 [0.42, 0.74]、personal +0.60 [0.46, 0.74]。注意：supported 是對照 KG 結構化資料判斷，text 版本讀的是 metadata 文字，其描述性內容（如 storytelling）在表內找不到，對 text 較嚴，論文要說明；單一標記者（作者本人，對 A/B/C 盲）；第 1 題曾當示範；第 29 題後使用者明訂「連結依據至少部分是真共有特徵才給個人化 1」；論文的 LLM 記憶與限制討論待寫 |
 | 8 | UI（Streamlit） | 待討論 |
-| 9 | 論文與簡報 | 待討論 |
+| 9 | 論文與簡報 | 2026-12-05 使用者決定交給其他組員；已寫 `docs/HANDOFF.md`、`README.md`、repo 根目錄 README；`scripts/prompt_example.py` → `report/examples.md`（§4/§5 例子）。待辦：Team ID、repo 公開、steamid 加鹽 hash 後公開資料集 |
 
 ## Pilot 結果（2026-12-03，100 款遊戲，請求間隔 0.5 秒）
 
@@ -298,6 +355,21 @@ src/rec/rerank.py           兩階段：B5 前 20 名 → 3 種順序 → Borda
 src/eval/metrics.py         HR@10、NDCG@10、MRR、bootstrap CI
 scripts/run_llm.py          --set valid|test|coldstart --runs names kg:K text:K → data/processed/runs/
 scripts/run_kg_overlap.py   B5
+src/rec/kg_scorer.py        Ours：KG scorer（content + co_liked）、cold placement、history_weighter
+src/rec/baselines.py        MostPop、BPR-MF、EASE
+scripts/train_kg_scorer.py  co_liked 邊 + 權重（history 虛擬題）
+scripts/run_baselines.py    MostPop / BPR / ItemKNN / KG scorer 與 ablation 的 runs
+src/rec/hybrid.py           Ours-H 特徵
+scripts/train_hybrid.py     Ours-H（LambdaRank）+ EASE runs；--write-runs
+scripts/eval_full_catalogue.py  全遊戲排序檢查
+scripts/report.py           → data/processed/report/tables.md
+scripts/cases.py            案例 C1–C4 + 共同模式 → data/processed/report/cases.md
+scripts/tag_sensitivity.py  拿掉 SteamSpy tag 的敏感度分析
+scripts/build_cost.py       建置 / 推論成本 → data/processed/report/build_cost.md
+scripts/make_manual_sheet.py / score_manual.py / record_label.py  人工檢查表（annotations/，有進版控）
+scripts/prompt_example.py   §4/§5 的處理後例子、特徵列、prompt → report/examples.md
+results/                    data/processed/report/ 的 md/json 複本（進版控；重跑報表後要再複製）
+docs/HANDOFF.md             給寫論文 / 簡報組員的交接文件
 src/crawl/reviews.py        評論爬蟲：新/舊兩種 backend、每季上限、可續跑（_state.jsonl）
 src/analysis/pilot_stats.py pilot 統計：使用者重疊、各期間評論數、可用測試使用者數
 scripts/pilot.py            pilot 主程式

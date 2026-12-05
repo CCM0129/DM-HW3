@@ -1,0 +1,50 @@
+{
+  "raw_reviews": 3471925,
+  "after_dedup": 3471925,
+  "after_pool_filter": 3471925,
+  "dropped_received_for_free": 84402,
+  "dropped_refunded": 15474,
+  "clean_reviews": 3372049,
+  "positive_rate": 0.869,
+  "reviews_by_period": {
+    "history": 2385282,
+    "valid": 494905,
+    "test": 491862
+  },
+  "n_users": 2587954,
+  "n_games": 1411,
+  "playtime_at_review_hours_quantiles": {
+    "p10": 2.4,
+    "p25": 5.2,
+    "p50": 13.8,
+    "p75": 42.2,
+    "p90": 128.1
+  },
+  "eligible_users": {
+    "history_ge2": 272406,
+    "valid": 27751,
+    "test": 23005
+  },
+  "cold_start_max_history": 0,
+  "n_cold_start_games": 3,
+  "cold_start_by_release_pool": {
+    "A": {
+      "sum": 0,
+      "count": 1385
+    },
+    "B": {
+      "sum": 3,
+      "count": 26
+    }
+  },
+  "targets_by_cold_start": {
+    "valid": {
+      "users": 27751,
+      "cold_start_target": 59
+    },
+    "test": {
+      "users": 23005,
+      "cold_start_target": 60
+    }
+  }
+}

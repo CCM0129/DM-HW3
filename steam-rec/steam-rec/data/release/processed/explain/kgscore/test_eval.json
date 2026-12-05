@@ -1,0 +1,63 @@
+{
+  "grounding": {
+    "kg": {
+      "missing_rate": 0.0,
+      "entity_mentions_per_reason": 2.6776,
+      "supported_rate": 0.6466238422467881,
+      "personal_rate": 0.5460860472064536,
+      "history_game_named_rate": 0.6946,
+      "avg_words": 13.9734
+    },
+    "text": {
+      "missing_rate": 0.0,
+      "entity_mentions_per_reason": 2.4946,
+      "supported_rate": 0.5774873727250862,
+      "personal_rate": 0.2514230738394933,
+      "history_game_named_rate": 0.3246,
+      "avg_words": 15.1148
+    },
+    "names": {
+      "missing_rate": 0.0,
+      "entity_mentions_per_reason": 2.6824,
+      "supported_rate": 0.4876975842529078,
+      "personal_rate": 0.24739039665970772,
+      "history_game_named_rate": 0.4412,
+      "avg_words": 14.5516
+    }
+  },
+  "judge": {
+    "kg": {
+      "personalization": 3.602,
+      "specificity": 3.944
+    },
+    "text": {
+      "personalization": 2.858,
+      "specificity": 3.338
+    },
+    "names": {
+      "personalization": 3.624,
+      "specificity": 4.134
+    },
+    "position_means": {
+      "A": {
+        "personalization": 2.932,
+        "specificity": 3.516
+      },
+      "B": {
+        "personalization": 3.28,
+        "specificity": 3.746
+      },
+      "C": {
+        "personalization": 3.872,
+        "specificity": 4.154
+      }
+    },
+    "n": 500,
+    "invalid": 0,
+    "kg_minus_text_personalization": [
+      0.744,
+      0.61595,
+      0.858
+    ]
+  }
+}

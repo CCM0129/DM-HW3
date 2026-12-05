@@ -1,0 +1,40 @@
+{
+  "set": "valid",
+  "method": "names",
+  "k_paths": null,
+  "model": "Qwen/Qwen3-8B-FP8",
+  "shortlist": 20,
+  "n_orders": 3,
+  "names_per_path": 3,
+  "metrics": {
+    "n": 500,
+    "HR@10": {
+      "mean": 0.388,
+      "ci95": [
+        0.3439,
+        0.43
+      ]
+    },
+    "NDCG@10": {
+      "mean": 0.196,
+      "ci95": [
+        0.1699,
+        0.2209
+      ]
+    },
+    "MRR": {
+      "mean": 0.1668,
+      "ci95": [
+        0.1456,
+        0.188
+      ]
+    }
+  },
+  "shortlist_recall": 0.624,
+  "invalid_json_rate_per_call": 0.0,
+  "fewer_than_10_valid_ids_rate_per_call": 0.0,
+  "avg_prompt_tokens_per_call": 313.7,
+  "avg_output_tokens_per_call": 324.0,
+  "llm_calls_per_user": 3.0,
+  "sec_per_user_batched": 0.389
+}

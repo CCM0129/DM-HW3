@@ -1,0 +1,9 @@
+{
+  "set": "test",
+  "variant": "names",
+  "n": 500,
+  "invalid_json_rate": 0.0,
+  "avg_prompt_tokens": 221.796,
+  "avg_output_tokens": 326.38,
+  "sec_per_user_batched": 0.121
+}

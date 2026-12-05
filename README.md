@@ -4,6 +4,7 @@ NYCU Data Mining, HW3. All code, data and documentation are in [`steam-rec/steam
 
 - **Overview, results, setup, pipeline, data:** [`steam-rec/steam-rec/README.md`](steam-rec/steam-rec/README.md)
 - **Result reports:** [`steam-rec/steam-rec/results/`](steam-rec/steam-rec/results/)
+- **Dataset (user ids salted-hashed):** [`steam-rec/steam-rec/data/release/`](steam-rec/steam-rec/data/release/)
 - **Team hand-off notes for the paper and slides (Chinese):** [`steam-rec/steam-rec/docs/HANDOFF.md`](steam-rec/steam-rec/docs/HANDOFF.md)
 
 **Results on the test set (2,000 users, 2026 H1).**

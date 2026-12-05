@@ -1,0 +1,12 @@
+{
+  "set": "test",
+  "variant": "text",
+  "n": 500,
+  "invalid_json_rate": 0.0,
+  "avg_prompt_tokens": 748.798,
+  "avg_output_tokens": 370.752,
+  "sec_per_user_batched": 0.268,
+  "avg_abs_token_gap_vs_kg": 47.494,
+  "within_500_tokens_rate": 0.988,
+  "avg_n_facts": 2.124
+}

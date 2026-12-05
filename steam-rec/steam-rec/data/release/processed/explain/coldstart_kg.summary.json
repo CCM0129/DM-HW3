@@ -1,0 +1,10 @@
+{
+  "set": "coldstart",
+  "ranker": "hybrid",
+  "variant": "kg",
+  "n": 500,
+  "invalid_json_rate": 0.0,
+  "avg_prompt_tokens": 687.078,
+  "avg_output_tokens": 331.858,
+  "sec_per_user_batched": 0.223
+}

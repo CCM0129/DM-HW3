@@ -1,0 +1,9 @@
+{
+  "set": "coldstart",
+  "variant": "names",
+  "n": 500,
+  "invalid_json_rate": 0.0,
+  "avg_prompt_tokens": 214.39,
+  "avg_output_tokens": 326.352,
+  "sec_per_user_batched": 0.119
+}

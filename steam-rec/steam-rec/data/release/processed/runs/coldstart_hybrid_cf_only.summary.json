@@ -1,0 +1,32 @@
+{
+  "set": "coldstart",
+  "method": "hybrid_cf_only",
+  "metrics": {
+    "n": 2000,
+    "HR@10": {
+      "mean": 0.406,
+      "ci95": [
+        0.385,
+        0.426
+      ]
+    },
+    "NDCG@10": {
+      "mean": 0.1969,
+      "ci95": [
+        0.1854,
+        0.2087
+      ]
+    },
+    "MRR": {
+      "mean": 0.1615,
+      "ci95": [
+        0.1524,
+        0.1705
+      ]
+    }
+  },
+  "variant": "cf_only",
+  "num_leaves": 31,
+  "cold_handling": "cold_placed",
+  "best_iteration": 33
+}

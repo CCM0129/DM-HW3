@@ -1,0 +1,36 @@
+{
+  "set": "valid",
+  "method": "names",
+  "k_paths": null,
+  "model": "Qwen/Qwen3-8B-FP8",
+  "metrics": {
+    "n": 500,
+    "HR@10": {
+      "mean": 0.268,
+      "ci95": [
+        0.228,
+        0.308
+      ]
+    },
+    "NDCG@10": {
+      "mean": 0.135,
+      "ci95": [
+        0.1136,
+        0.1593
+      ]
+    },
+    "MRR": {
+      "mean": 0.1228,
+      "ci95": [
+        0.1056,
+        0.1433
+      ]
+    }
+  },
+  "invalid_json_rate": 0.0,
+  "fewer_than_10_valid_ids_rate": 0.0,
+  "avg_prompt_tokens": 587.3,
+  "avg_output_tokens": 332.5,
+  "sec_per_user_batched": 0.209,
+  "prompt_build_sec_total": 0.0
+}

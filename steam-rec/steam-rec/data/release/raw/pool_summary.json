@@ -1,0 +1,12 @@
+{
+  "n_pool": 1411,
+  "by_pool": {
+    "A": 1385,
+    "B": 26
+  },
+  "excluded": {
+    "released_after_window": 75
+  },
+  "min_reviews": 200,
+  "note": "n_reviews_steamspy is SteamSpy's current lifetime count (snapshot 2026-12-03); see Limitations"
+}

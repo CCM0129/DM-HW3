@@ -276,7 +276,7 @@ invalid JSON 全部 0%，少於 10 個合法 id ≤0.4%。診斷（scratchpad �
 | 6 | Baselines 實作 | **完成**：MostPop、BPR-MF、ItemKNN、EASE、B5；補做實驗 A–D 完成，主方法加上 Ours-H（見「補做實驗」） |
 | 7 | 評估與分析 | 進行中（2026-12-05 使用者照建議，人工檢查 50 題）：案例 `scripts/cases.py` → `report/cases.md`（3 個：BPR 沒中的一般命中、Mewgenics 冷啟動命中、失敗例）；成本 `scripts/build_cost.py` → `report/build_cost.md`；人工檢查表 `scripts/make_manual_sheet.py` → `annotations/manual_check.xlsx`（40 test + 10 coldstart，每題 A/B/C 三個理由盲測，標 supported / personal；2026-12-05 對照規格把 correct（可用外部知識）改成 supported（只能用表內資料：遊戲全部 KG 特徵、與使用者遊戲共有的特徵、co-liked 資料），樣本不變；對照表 `manual_check_key.json` 不要給標記者看）；2026-12-05 使用者在對話中逐題標完 50 題（`scripts/record_label.py` 寫入 xlsx + `annotations/manual_labels.jsonl`），結果 `annotations/manual_check_results.json`：supported KG 0.72 [0.58, 0.84] / text 0.12 / names 0.34；personal KG 1.00 / text 0.40 / names 0.64；KG − text supported +0.60 [0.42, 0.74]、personal +0.60 [0.46, 0.74]。注意：supported 是對照 KG 結構化資料判斷，text 版本讀的是 metadata 文字，其描述性內容（如 storytelling）在表內找不到，對 text 較嚴，論文要說明；單一標記者（作者本人，對 A/B/C 盲）；第 1 題曾當示範；第 29 題後使用者明訂「連結依據至少部分是真共有特徵才給個人化 1」；論文的 LLM 記憶與限制討論待寫 |
 | 8 | UI（Streamlit） | 待討論 |
-| 9 | 論文與簡報 | 2026-12-05 使用者決定交給其他組員；已寫 `docs/HANDOFF.md`、`README.md`、repo 根目錄 README；`scripts/prompt_example.py` → `report/examples.md`（§4/§5 例子）。待辦：Team ID、repo 公開、steamid 加鹽 hash 後公開資料集 |
+| 9 | 論文與簡報 | 2026-12-05 使用者決定交給其他組員；已寫 `docs/HANDOFF.md`、`README.md`、repo 根目錄 README；`scripts/prompt_example.py` → `report/examples.md`（§4/§5 例子）。2026-12-05 公開資料集 `scripts/release_data.py` → `data/release/`（steamid → sha256(DATA_SALT+id)[:16]，salt 在 .env；recommendationid 改成保序 9 位編號；不含評論內文；interactions 分 3 段 gzip（GitHub 50MB）；已驗證 co_liked 邊與原始完全相同）。待辦：Team ID、repo 公開 |
 
 ## Pilot 結果（2026-12-03，100 款遊戲，請求間隔 0.5 秒）
 
@@ -370,6 +370,7 @@ scripts/make_manual_sheet.py / score_manual.py / record_label.py  人工檢查�
 scripts/prompt_example.py   §4/§5 的處理後例子、特徵列、prompt → report/examples.md
 results/                    data/processed/report/ 的 md/json 複本（進版控；重跑報表後要再複製）
 docs/HANDOFF.md             給寫論文 / 簡報組員的交接文件
+scripts/release_data.py     公開資料集（加鹽 hash）→ data/release/（進版控）
 src/crawl/reviews.py        評論爬蟲：新/舊兩種 backend、每季上限、可續跑（_state.jsonl）
 src/analysis/pilot_stats.py pilot 統計：使用者重疊、各期間評論數、可用測試使用者數
 scripts/pilot.py            pilot 主程式

@@ -1,0 +1,32 @@
+{
+  "set": "coldstart",
+  "method": "hybrid_ctx",
+  "metrics": {
+    "n": 2000,
+    "HR@10": {
+      "mean": 0.5115,
+      "ci95": [
+        0.489,
+        0.533
+      ]
+    },
+    "NDCG@10": {
+      "mean": 0.2337,
+      "ci95": [
+        0.2224,
+        0.2457
+      ]
+    },
+    "MRR": {
+      "mean": 0.18,
+      "ci95": [
+        0.1705,
+        0.1896
+      ]
+    }
+  },
+  "variant": "full_ctx",
+  "num_leaves": 31,
+  "cold_handling": "raw",
+  "best_iteration": 233
+}

@@ -1,0 +1,32 @@
+{
+  "set": "test",
+  "method": "hybrid",
+  "metrics": {
+    "n": 2000,
+    "HR@10": {
+      "mean": 0.5585,
+      "ci95": [
+        0.5335,
+        0.5795
+      ]
+    },
+    "NDCG@10": {
+      "mean": 0.3226,
+      "ci95": [
+        0.3071,
+        0.3375
+      ]
+    },
+    "MRR": {
+      "mean": 0.2731,
+      "ci95": [
+        0.2594,
+        0.2874
+      ]
+    }
+  },
+  "variant": "full",
+  "num_leaves": 31,
+  "cold_handling": "cold_placed",
+  "best_iteration": 145
+}

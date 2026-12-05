@@ -1,0 +1,10 @@
+{
+  "set": "test",
+  "ranker": "hybrid",
+  "variant": "kg",
+  "n": 500,
+  "invalid_json_rate": 0.0,
+  "avg_prompt_tokens": 716.408,
+  "avg_output_tokens": 332.77,
+  "sec_per_user_batched": 0.232
+}

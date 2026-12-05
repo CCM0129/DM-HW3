@@ -1,0 +1,10 @@
+{
+  "set": "coldstart",
+  "ranker": "hybrid",
+  "variant": "names",
+  "n": 500,
+  "invalid_json_rate": 0.0,
+  "avg_prompt_tokens": 214.316,
+  "avg_output_tokens": 327.45,
+  "sec_per_user_batched": 0.12
+}

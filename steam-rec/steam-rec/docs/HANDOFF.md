@@ -10,7 +10,7 @@
 | Team ID、所有組員姓名學號 | 論文第一頁 | 待填 |
 | **GitHub 連結放在論文第一頁、標題下方** | 沒放 → 報告 **0 分** | 待做 |
 | repo 改成 public（或加助教為協作者） | 助教要看得到 | 待做（目前 private） |
-| 資料集公開 | 「code, datasets and a short README」；steamid 要先加鹽 hash | 待做 |
+| 資料集公開 | 「code, datasets and a short README」；steamid 要先加鹽 hash | **完成**：`data/release/`（說明見該資料夾 README）；repo 公開後就算公開 |
 | 檔名 | `HW3_<TeamID>.zip`，內含 `HW3_<TeamID>_report.pdf`、`HW3_<TeamID>_presentation.pptx` 或 `.pdf`；錯了扣 5 分 | 待做 |
 | 論文 | ACL 模板 `\usepackage[preprint]{acl}`，正文 ≤ 6 頁（不含 references），不能改邊界和字級 | 待寫 |
 | 摘要 | ≤ 150 字 | 待寫 |
@@ -328,4 +328,4 @@
 | 每一站的設計決定與理由、valid 上的中間結果 | `CLAUDE.md`（中文，按站記錄） |
 | 每個步驟怎麼重跑 | `README.md` 的 Pipeline |
 
-資料清理後的數字、題目、runs 都在 `data/processed/`，因為含 steamid 沒有進版控。要查原始數字，請找負責實驗的組員。
+公開資料集在 `data/release/`：互動、所有題目、每個方法的排名、所有 LLM 理由、遊戲 metadata，使用者 id 都已加鹽 hash。還原方式見 `data/release/README.md`。原始評論內文和真實 steamid 不公開。

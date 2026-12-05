@@ -108,6 +108,7 @@ seed (`configs/eval.yaml`). Crawlers and long jobs can be resumed by re-running 
 | 9. Reasons (GPU) | `python -m scripts.run_explain --set test`; `python -m scripts.eval_explain --set test` | `data/processed/explain/` |
 | 10. Reports | `report`, `eval_full_catalogue`, `cases`, `tag_sensitivity`, `build_cost`, `prompt_example` (each `python -m scripts.<name>`) | `data/processed/report/` |
 | 11. Manual check | `make_manual_sheet` → label `annotations/manual_check.xlsx` → `score_manual` | `annotations/` |
+| 12. Public dataset | `python -m scripts.release_data` (salt in `.env` as `DATA_SALT`) | `data/release/` |
 
 `--set` takes `valid`, `test` or `coldstart` (`run_kg_overlap` also takes `coldstart_valid`). Valid sets were used for every
 design choice. The test sets were run once (see [Disclosures](#disclosures)).
@@ -124,11 +125,16 @@ design choice. The test sets were run once (see [Disclosures](#disclosures)).
 | KG | 30,101 triples, 2,775 entities, 10 content relations + `co_liked_with` |
 | Cold-start games | Hollow Knight: Silksong, Mewgenics, Final Fantasy Tactics: The Ivalice Chronicles (0 history reviews) |
 
-**Not included in this repository:**
-- Raw reviews and the question files contain Steam user ids, so they are not committed.
-- The repository will publish only salted-hash user ids. The data release is pending; see
-  `docs/HANDOFF.md`.
-- `data/processed/kg/` contains game-level data only.
+**Public dataset:** [`data/release/`](data/release/) (≈ 124 MB). See its
+[README](data/release/README.md) for files, schemas and how to restore them.
+- Every Steam user id is replaced by a salted SHA-256 hash; the salt is secret.
+- Steam review ids are re-indexed, keeping their order.
+- Review texts are not released.
+- It includes the interactions, all evaluation questions, every method's ranking, all LLM
+  reasons, and the game-level metadata used to build the KG.
+- Hashing keeps row order, so CF models rebuilt from the release are identical (checked on the
+  `co_liked_with` edges).
+- Raw crawls (with review text and real ids) stay private.
 
 ## Result files
 

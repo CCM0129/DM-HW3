@@ -1,0 +1,9 @@
+{
+  "set": "test",
+  "variant": "kg",
+  "n": 500,
+  "invalid_json_rate": 0.0,
+  "avg_prompt_tokens": 714.872,
+  "avg_output_tokens": 330.272,
+  "sec_per_user_batched": 0.234
+}

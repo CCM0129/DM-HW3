@@ -1,0 +1,12 @@
+{
+  "set": "coldstart",
+  "variant": "text",
+  "n": 500,
+  "invalid_json_rate": 0.0,
+  "avg_prompt_tokens": 702.906,
+  "avg_output_tokens": 372.02,
+  "sec_per_user_batched": 0.256,
+  "avg_abs_token_gap_vs_kg": 33.64,
+  "within_500_tokens_rate": 0.998,
+  "avg_n_facts": 2.238
+}
